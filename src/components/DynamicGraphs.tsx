@@ -19,3 +19,4 @@ export const DynamicPipelineGraph = dynamic(() => import("./PipelineGraph"), {
     </div>
   ),
 });
+

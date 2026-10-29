@@ -73,3 +73,4 @@ export function ProvenanceBadge({ type, className = "", size = "sm" }: Provenanc
       );
   }
 }
+

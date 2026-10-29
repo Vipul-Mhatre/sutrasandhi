@@ -110,3 +110,4 @@ export function statusOn(docId: string, asOfDate: string): StatusEvaluation {
     reason: `Document is in force on ${asOfDate} (effective since ${doc.effective_date}) and has not been repealed.`,
   };
 }
+

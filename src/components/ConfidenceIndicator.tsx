@@ -40,3 +40,4 @@ export function ConfidenceIndicator({ confidence, className = "" }: ConfidenceIn
     </span>
   );
 }
+

@@ -88,3 +88,4 @@ export function TimelineStrip({ milestones = DEFAULT_MILESTONES }: { milestones?
     </div>
   );
 }
+

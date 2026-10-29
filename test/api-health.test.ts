@@ -15,3 +15,4 @@ describe("Health Check API (/api/health)", () => {
     expect(data.entity).toBe("Demo Bank (synthetic)");
   });
 });
+

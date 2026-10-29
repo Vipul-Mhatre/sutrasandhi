@@ -59,3 +59,11 @@ This log records every non-obvious architectural decision, deviation, and defaul
 ## Decision 11: Two-Tier Governance Alert Architecture
 - **Context:** Regulated institutions face both routine mechanical anomalies (soft hyphenation, whitespace drift) and critical prudential actions (capital delta sign-off, unresolved circular targets). Treating them identically burdens compliance officers with trivialities or risks auto-resolving material legal changes.
 - **Decision:** Implemented a strict two-tier model: `low_auto` alerts support agent auto-repair; `high_hitl` alerts mandate a human compliance officer sign-off button that logs the officer's name, role, and ISO timestamp directly to the append-only SHA-256 audit log.
+
+### Decision 11: SQLite `INSERT ... ON CONFLICT DO UPDATE` over `INSERT OR REPLACE` for Foreign Key Stability
+- **Context:** `INSERT OR REPLACE` in SQLite internally deletes existing rows before inserting replacement rows. When child tables (such as `obligations` or `para_alignments`) reference parent tables (`reg_paragraphs`), this triggers a foreign key violation.
+- **Decision:** Switched all idempotent ingestion and extraction queries to use standard SQLite 3.24+ `INSERT INTO ... ON CONFLICT(id) DO UPDATE SET ...`, allowing in-place column updates without child foreign key errors.
+
+### Decision 12: Clear Provenance Tagging on Programmatic Patch Consolidations
+- **Context:** Amendments mutate previous directions via substitution phrasing ("the words X shall be substituted by Y"). Showing the merged text could mislead auditors into believing it is a published RBI document.
+- **Decision:** Mandated that any paragraph modified by patch consolidation carries an unambiguous provenance label: `"Derived consolidation, not an official RBI text"`, both in the data layer (`patch_ops`, `patch.ts`) and prominently styled as an amber alert badge in the UI.

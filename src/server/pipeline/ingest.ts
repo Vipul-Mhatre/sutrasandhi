@@ -99,8 +99,22 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
     if (!options.checkOnly) {
       // Insert document
       db.prepare(`
-        INSERT OR REPLACE INTO reg_documents (id, pillar_id, key, version_label, title, rbi_ref, kind, issued_date, effective_date, source_url, local_path, sha256, parse_quality_json, provenance)
+        INSERT INTO reg_documents (id, pillar_id, key, version_label, title, rbi_ref, kind, issued_date, effective_date, source_url, local_path, sha256, parse_quality_json, provenance)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'official')
+        ON CONFLICT(id) DO UPDATE SET
+          pillar_id = excluded.pillar_id,
+          key = excluded.key,
+          version_label = excluded.version_label,
+          title = excluded.title,
+          rbi_ref = excluded.rbi_ref,
+          kind = excluded.kind,
+          issued_date = excluded.issued_date,
+          effective_date = excluded.effective_date,
+          source_url = excluded.source_url,
+          local_path = excluded.local_path,
+          sha256 = excluded.sha256,
+          parse_quality_json = excluded.parse_quality_json,
+          provenance = excluded.provenance
       `).run(
         docId,
         pillarId,
@@ -130,8 +144,17 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
 
       if (!options.checkOnly) {
         db.prepare(`
-          INSERT OR REPLACE INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_status, provenance)
+          INSERT INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_status, provenance)
           VALUES (?, ?, NULL, 'cp1', ?, ?, ?, 'verified', 'official')
+          ON CONFLICT(id) DO UPDATE SET
+            doc_id = excluded.doc_id,
+            parent_section_id = excluded.parent_section_id,
+            level = excluded.level,
+            ref_path = excluded.ref_path,
+            heading = excluded.heading,
+            summary_text = excluded.summary_text,
+            summary_status = excluded.summary_status,
+            provenance = excluded.provenance
         `).run(chapId, docId, chap.ref_path, chap.heading, chap.heading);
       }
 
@@ -156,8 +179,19 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
 
         if (!options.checkOnly) {
           db.prepare(`
-            INSERT OR REPLACE INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_evidence_span, summary_status, tfidf_terms_json, provenance)
+            INSERT INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_evidence_span, summary_status, tfidf_terms_json, provenance)
             VALUES (?, ?, ?, 'cp2', ?, ?, ?, ?, ?, ?, 'official')
+            ON CONFLICT(id) DO UPDATE SET
+              doc_id = excluded.doc_id,
+              parent_section_id = excluded.parent_section_id,
+              level = excluded.level,
+              ref_path = excluded.ref_path,
+              heading = excluded.heading,
+              summary_text = excluded.summary_text,
+              summary_evidence_span = excluded.summary_evidence_span,
+              summary_status = excluded.summary_status,
+              tfidf_terms_json = excluded.tfidf_terms_json,
+              provenance = excluded.provenance
           `).run(
             secId,
             docId,
@@ -181,8 +215,18 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
 
           if (!options.checkOnly) {
             db.prepare(`
-              INSERT OR REPLACE INTO reg_paragraphs (id, doc_id, section_id, ref_path, text, page, char_start, char_end, is_table, provenance)
+              INSERT INTO reg_paragraphs (id, doc_id, section_id, ref_path, text, page, char_start, char_end, is_table, provenance)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'official')
+              ON CONFLICT(id) DO UPDATE SET
+                doc_id = excluded.doc_id,
+                section_id = excluded.section_id,
+                ref_path = excluded.ref_path,
+                text = excluded.text,
+                page = excluded.page,
+                char_start = excluded.char_start,
+                char_end = excluded.char_end,
+                is_table = excluded.is_table,
+                provenance = excluded.provenance
             `).run(paraId, docId, secId, p.ref_path, p.text, p.page || 1, start, end);
           }
         }

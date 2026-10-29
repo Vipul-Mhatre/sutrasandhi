@@ -200,3 +200,4 @@ export function AlertCard({ alert, onAutoFix, onHitlApprove, className = "" }: A
     </div>
   );
 }
+

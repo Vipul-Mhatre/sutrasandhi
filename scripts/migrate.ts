@@ -13,3 +13,4 @@ main().catch((err) => {
   console.error("[db:migrate] Migration failed:", err);
   process.exit(1);
 });
+

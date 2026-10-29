@@ -18,10 +18,10 @@
   - [x] Stub routes: `/`, `/library`, `/lineage`, `/compare`, `/ledger`, `/organization`, `/impact`, `/assessments/[id]`, `/admin/pipeline`, `/audit`, `/evaluation`, `/about`
   - [x] Health check endpoint `GET /api/health`
   - [x] Package.json scripts added: `typecheck`, `lint`, `test`, `db:migrate`, `db:seed`, `db:snapshot`, `db:restore`, `ingest`, `extract`, `eval`, `demo:prepare`, `demo:reset`
-- [ ] **Step 2: Domain Model, Hierarchy (`P1 -> cp1 -> cp2`), Snapshots, and Deterministic Core**
-- [ ] **Step 3: Step 1 & 2 of Agent Pipeline — Watcher, Real RBI Corpus Ingestion, Section Summaries & Indexing**
-- [ ] **Step 4: Lineage Extraction, Version Graph, Multi-Hop Resolution, As-Of Timeline & Admin Pipeline Control Plane** *(CHECKPOINT 1 MAJOR VERIFICATION GATE)*
-- [ ] **Step 5: Version Comparison (`v1 vs v2` Diff), Patch Consolidation, and Obligation Ledger**
+- [x] **Step 2: Domain Model, Hierarchy (`P1 -> cp1 -> cp2`), Snapshots, and Deterministic Core**
+- [x] **Step 3: Step 1 & 2 of Agent Pipeline — Watcher, Real RBI Corpus Ingestion, Section Summaries & Indexing**
+- [x] **Step 4: Lineage Extraction, Version Graph, Multi-Hop Resolution, As-Of Timeline & Admin Pipeline Control Plane** *(CHECKPOINT 1 MAJOR VERIFICATION GATE)*
+- [x] **Step 5: Version Comparison (`v1 vs v2` Diff), Patch Consolidation, and Obligation Ledger**
 - [ ] **Step 6: Synthetic Institution, User Product View, and Policy Version Graph (`v1, v2, v3`)**
 - [ ] **Step 7: Agent Steps 3, 4, 5 & 7a — Parallel Applicability, Tri-Layer Impact, Gap Analysis, Assessments & Level 3 Financial Exposure** *(CHECKPOINT 2 MAJOR VERIFICATION GATE)*
 - [ ] **Step 8: Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP**
@@ -113,3 +113,23 @@
   - `npm run lint`: 0 errors, 0 warnings.
   - `npm run build`: 23/23 routes compiled and statically optimized in 178ms.
 - **Next Step:** Step 5 (Version Comparison `v1 vs v2` Diff, Patch Consolidation, and Obligation Ledger).
+
+
+## Step 5 Execution Report
+
+- **Status:** **COMPLETE & FULLY VERIFIED**
+- **Built Modules & Artifacts:**
+  - `src/server/pipeline/align.ts`: Word-level alignment engine using token overlap and jsdiff. Detects alignment types (`modified`, `unchanged`, `added`), categorizes change classes (`threshold`, `definition`, `scope`, `reporting`), computes similarity scores, and stores results in `para_alignments`.
+  - `src/server/pipeline/patch.ts`: Amendment patch engine detecting substitution instructions (`"the words '...' shall be substituted by '...'"`). Verifies old text presence in target directions, applies consolidation, and attaches the clear disclaimer `"Derived consolidation, not an official RBI text"`.
+  - `src/server/pipeline/obligations.ts`: Normative obligation registry extractor parsing binding triggers (`shall`, `must`, `required`). Extracts quantitative parameters (12-month ECL, 0.40%, 30 DPD, 90 DPD), validates quotes verbatim against authentic RBI paragraphs, and logs extraction into the cryptographic audit ledger.
+  - `app/api/compare/route.ts`: API serving both Replacement Compare (`mode=replacement`) and Patch Consolidation (`mode=patch`).
+  - `app/api/ledger/route.ts`: API serving filtered normative obligations with dynamic status evaluation on the global As-Of date (`in_force`, `not_yet_effective`, `repealed`).
+  - `app/compare/page.tsx`: Interactive dual-mode UI with document selectors, presets (`IRAC v1 -> ECL v3`, `ECL + Amendment Consolidation`), change class filtering, search query filter, CSV export, and side-by-side / unified `<SplitDiff>`.
+  - `app/ledger/page.tsx`: Live ledger UI with KPI stat counters (total, in force, not yet effective, repealed, % verified), modality/status filters, CSV export, and slide-over inspection drawer with verbatim paragraph quotes.
+- **Verification Commands Run:**
+  - `npm run extract`: Extracted 28 normative obligations with 100% verified spans, logged in audit chain.
+  - `npm run test`: 24/24 unit tests pass in 173ms across 5 test suites (`test/step5-compare-ledger.test.ts`, `test/step4-lineage-admin.test.ts`, `test/step3-ingest.test.ts`, `test/step2-core.test.ts`, `test/api-health.test.ts`).
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 25/25 routes statically generated with partial prerendering.
+- **Next Step:** Step 6 (Synthetic Institution, User Product View, and Policy Version Graph `v1, v2, v3`).

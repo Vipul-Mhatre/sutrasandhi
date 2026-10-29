@@ -96,3 +96,4 @@ export function assertPermission(role: Role, action: Action): void {
     throw new Error(`Forbidden: Role '${role}' lacks permission for '${action}'.`);
   }
 }
+

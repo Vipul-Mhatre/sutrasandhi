@@ -88,17 +88,22 @@ describe("Step 4 Lineage, As-Of Engine & Admin Control Plane Tests", () => {
   it("creates stable SQLite snapshot and verifies 1-click clean rollback", () => {
     const db = getDb();
 
+    // Ensure clean state before test
+    db.prepare("DELETE FROM reg_pillars WHERE id LIKE 'pil_temp_%'").run();
+
     // 1. Create stable snapshot before mutation
     const preSnapshot = createSnapshot("pre_rollback_test");
     expect(preSnapshot.id).toBeDefined();
 
+    const tempId = `pil_temp_${Date.now()}`;
+
     // 2. Mutate state (insert temporary row)
     db.prepare(`
       INSERT INTO reg_pillars (id, key, title)
-      VALUES ('pil_temp_mutation', 'PIL_TEMP', 'Temporary Pillar To Be Rolled Back')
-    `).run();
+      VALUES (?, 'PIL_TEMP', 'Temporary Pillar To Be Rolled Back')
+    `).run(tempId);
 
-    const checkBefore = db.prepare("SELECT * FROM reg_pillars WHERE id = 'pil_temp_mutation'").get();
+    const checkBefore = db.prepare("SELECT * FROM reg_pillars WHERE id = ?").get(tempId);
     expect(checkBefore).toBeDefined();
 
     // 3. Rollback to snapshot
@@ -107,7 +112,7 @@ describe("Step 4 Lineage, As-Of Engine & Admin Control Plane Tests", () => {
 
     // 4. Verify state after rollback: temporary row should not exist!
     const dbAfter = getDb();
-    const checkAfter = dbAfter.prepare("SELECT * FROM reg_pillars WHERE id = 'pil_temp_mutation'").get();
+    const checkAfter = dbAfter.prepare("SELECT * FROM reg_pillars WHERE id = ?").get(tempId);
     expect(checkAfter).toBeUndefined();
   });
 });

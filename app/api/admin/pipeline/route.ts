@@ -109,3 +109,4 @@ export async function GET() {
     activeSnapshotId: snapshots[0]?.id || "snap_baseline",
   });
 }
+

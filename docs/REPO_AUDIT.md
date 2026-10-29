@@ -82,3 +82,4 @@ Each step concludes with:
 - Test suites (`npm run test`)
 - Production build validation (`npm run build`)
 - Visual UI inspection
+

@@ -167,3 +167,4 @@ export function verifyChain(): VerificationResult {
     message: `All ${rows.length} audit records verified with cryptographic integrity.`,
   };
 }
+

@@ -43,3 +43,4 @@ export function runMigrations(): number {
 
   return count;
 }
+
