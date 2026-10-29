@@ -1,26 +1,78 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --background: #F7F6F3;
+  --surface: #FFFFFF;
+  --surface-subtle: #F1EFEA;
+  --ink: #1B1B1F;
+  --ink-secondary: #3E3E47;
+  --muted: #5C5C66;
+  --border: #E4E2DC;
+  --border-strong: #CDC9C0;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Provenance Tokens */
+  --prov-official: #2B3A8C;
+  --prov-synthetic: #B45309;
+  --prov-ai: #6D28D9;
+  --prov-human: #15803D;
+  --prov-review: #B91C1C;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Diff Tokens */
+  --diff-added: #DCFCE7;
+  --diff-added-ink: #14532D;
+  --diff-removed: #FEE2E2;
+  --diff-removed-ink: #7F1D1D;
+  --diff-modified: #FEF3C7;
+  --diff-modified-ink: #78350F;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--background);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Provenance Badge Styling */
+.badge-official {
+  background-color: #EEF2FF;
+  color: var(--prov-official);
+  border: 1px solid #C7D2FE;
+}
+
+.badge-synthetic {
+  background-color: #FFFBEB;
+  color: var(--prov-synthetic);
+  border: 1px dashed var(--prov-synthetic);
+  background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(180, 83, 9, 0.04) 5px, rgba(180, 83, 9, 0.04) 10px);
+}
+
+.badge-ai {
+  background-color: #F5F3FF;
+  color: var(--prov-ai);
+  border: 1px solid #DDD6FE;
+}
+
+.badge-human {
+  background-color: #F0FDF4;
+  color: var(--prov-human);
+  border: 1px solid #BBF7D0;
+}
+
+.badge-review {
+  background-color: #FEF2F2;
+  color: var(--prov-review);
+  border: 1px solid #FECACA;
 }
