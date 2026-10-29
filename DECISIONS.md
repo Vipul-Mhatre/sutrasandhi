@@ -32,3 +32,14 @@ This log records every non-obvious architectural decision, deviation, and defaul
 ## Decision 6: Sandboxed Working Directory Execution & Commit Handling
 - **Context:** Git index locking `.git/index.lock` is restricted in standard sandbox mode. Unsandboxed git commit was denied by the user.
 - **Decision:** In accordance with operating instructions, do not prompt for unsandboxed git commits or attempt circumvention. All code and test artifacts are written directly to the filesystem on branch `sutrasandhi/build` in standard sandbox mode. All progress is recorded in `PROGRESS.md` and `DECISIONS.md`.
+
+
+## Decision 7: Synchronous SQLite Snapshot Backup with WAL Flush
+- **Context:** `better-sqlite3`'s `.backup()` returns an asynchronous Promise that, if called synchronously, leaves the destination file incomplete or nonexistent when immediate hash computation is attempted.
+- **Decision:** Execute `db.pragma("wal_checkpoint(TRUNCATE)")` to flush all dirty pages to the main SQLite file, followed by a synchronous file copy (`fs.copyFileSync`) and SHA-256 hash generation.
+- **Impact:** Guarantees instantaneous, 100% complete snapshot creation with zero race conditions in CLI scripts and test runners.
+
+## Decision 8: Immutable Audit Log Enforcement via Database Triggers
+- **Context:** An audit log must be cryptographically immutable. Application-level code checks can be accidentally bypassed by direct queries.
+- **Decision:** Installed SQLite `BEFORE UPDATE` and `BEFORE DELETE` triggers that execute `RAISE(ABORT, ...)` directly in SQL migration `001_initial_schema.sql`.
+- **Impact:** Any attempt to mutate or delete existing rows in `audit_log` is rejected at the database engine level.

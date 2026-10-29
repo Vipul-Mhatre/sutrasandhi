@@ -30,15 +30,9 @@ export function createSnapshot(label: string, createdBy: string = "system"): Sna
   // Checkpoint WAL to flush all transactions to the main database file
   db.pragma("wal_checkpoint(TRUNCATE)");
 
-  // Use native backup API if available, or copy file
-  try {
-    // better-sqlite3 backup returns a promise
-    (db as unknown as { backup: (path: string) => void }).backup(destPath);
-  } catch {
-    // Fallback to copy
-    const srcPath = getDbPath();
-    fs.copyFileSync(srcPath, destPath);
-  }
+  // Safe file copy of database after WAL flush
+  const srcPath = getDbPath();
+  fs.copyFileSync(srcPath, destPath);
 
   // Compute SHA256 of snapshot file
   const buffer = fs.readFileSync(destPath);

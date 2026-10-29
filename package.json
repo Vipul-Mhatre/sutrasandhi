@@ -44,6 +44,7 @@
     "cytoscape-dagre": "^4.0.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
+    "graphology-types": "^0.24.8",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",

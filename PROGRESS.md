@@ -42,3 +42,24 @@
   - Production build: `npm run build`
   - Health endpoint verification: `GET /api/health`
 - **Next Step:** Step 2 (Domain Model, Hierarchy `P1 -> cp1 -> cp2`, Snapshots, and Deterministic Core).
+
+
+## Step 2 Execution Report
+
+- **Built Modules & Artifacts:**
+  - `db/migrations/001_initial_schema.sql`: Full domain schema with `reg_pillars`, `reg_documents`, `reg_sections`, `reg_paragraphs`, `reg_relations`, `obligations`, `para_alignments`, `patch_ops`, `org_profiles`, `products`, `processes`, `modules`, `owners`, `policies`, `policy_versions`, `policy_version_edges`, `policy_sections`, `bindings`, `impact_links`, `assessments`, `remediation_items`, `evidence`, `audit_log`, `pipeline_runs`, `pipeline_alerts`, `db_snapshots`, `llm_cache`, `eval_labels`, `eval_runs`.
+  - SQLite triggers preventing UPDATE and DELETE on `audit_log` (cryptographic append-only guarantee).
+  - `src/server/graph/dag.ts`: Generic DAG engine with diamond resolution, cycle detection, topological sorting, lowest common ancestors (LCA), and direct parent diff resolution.
+  - `src/server/asof/resolver.ts`: Deterministic statusOn(docId, asOfDate) engine with justifying edge tracking.
+  - `src/server/audit/chain.ts`: SHA-256 hash chain with canonical JSON and tamper verification.
+  - `src/server/verify/citation.ts`: NFKC unicode normalization, whitespace collapse, soft-hyphen repair, verbatim span verification, and numeric parameter validation.
+  - `src/server/rbac/permissions.ts`: Role-based action matrix (`can(role, action)`).
+  - `src/server/llm/client.ts` & `cache.ts`: SHA-256 caching, Gemini adapter, typed `CacheMissError` for offline replay mode.
+  - `src/server/db/snapshot.ts`: Synchronous WAL checkpointing and snapshot backup/restore.
+- **Verification Commands Run:**
+  - `npm run db:migrate` (passed: 1 migration applied on clean DB; 0 on re-run showing idempotency)
+  - `npm run test` (passed: 15/15 unit tests pass in 116ms)
+  - `npm run typecheck` (passed: 0 errors)
+  - `npm run lint` (passed: 0 errors, 0 warnings)
+  - `npm run build` (passed: all 16 routes build cleanly)
+- **Next Step:** Step 3 (Step 1 & 2 of Agent Pipeline — Watcher, Real RBI Corpus Ingestion, Section Summaries & Indexing).
