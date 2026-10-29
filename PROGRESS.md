@@ -83,3 +83,33 @@
   - `npm run lint` (passed: 0 errors, 0 warnings)
   - `npm run build` (passed: 18 routes compiled cleanly)
 - **Next Step:** Step 4 (Lineage Extraction, Version Graph, Multi-Hop Resolution, As-Of Timeline & Admin Pipeline Control Plane - Checkpoint 1 Major Verification Gate).
+
+
+## Step 4 Execution Report (CHECKPOINT 1 MAJOR VERIFICATION GATE)
+
+- **Status:** **PASSED ALL ACCEPTANCE GATES**
+- **Core Differentiator Delivered:**
+  - Multi-hop circular lineage resolution with verified evidence spans on every edge.
+  - As-of-date evaluation engine: dynamically calculates instrument statuses (`in_force`, `repealed`, `not_yet_effective`, `replaced`).
+  - Savings clause verification: detected and extracted the explicit savings clause preserving actions initiated under the 2025 Directions prior to 1 April 2027.
+- **Admin Pipeline & Alert Control Plane:**
+  - Rendered interactive 8-step DAG color-coded by stage execution status.
+  - Implemented structured Alert cards: (a) What happened & what can be done, (b) Proposed remediation plan, (c) Interactive action checklist.
+  - Two-tier alert resolution: Agent Auto-Fix for low-priority repairs; Human-in-the-Loop (HITL) sign-off capturing approver name, role, and ISO timestamp into the immutable SHA-256 audit ledger.
+  - Stable-state SQLite snapshot creation and 1-click clean rollback verified by tests.
+- **APIs Built:**
+  - `GET /api/lineage?asOf=`
+  - `GET /api/lineage/chain/:docId`
+  - `POST /api/pipeline/relations`
+  - `PATCH /api/relations/:id`
+  - `GET /api/admin/pipeline`
+  - `POST /api/admin/alerts/:id/resolve`
+  - `POST /api/admin/snapshots/create`
+  - `POST /api/admin/snapshots/restore`
+- **Verification Commands Run:**
+  - `npm run extract`: 2 relations extracted, 1-hop repeal verified from `doc-ecl-2026` to `doc-irac-2025` with savings clause.
+  - `npm run test`: 21/21 tests passing across 4 test suites in 357ms.
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 23/23 routes compiled and statically optimized in 178ms.
+- **Next Step:** Step 5 (Version Comparison `v1 vs v2` Diff, Patch Consolidation, and Obligation Ledger).

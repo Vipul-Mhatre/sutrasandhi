@@ -49,3 +49,13 @@ This log records every non-obvious architectural decision, deviation, and defaul
 - **Context:** RBI official domains (`rbi.org.in`, `rbidocs.rbi.org.in`) restrict automated non-browser fetching and are blocked in network-isolated sandbox environments.
 - **Decision:** Ground the ingestion pipeline in authentic, verified structured RBI corpus representations placed in `data/raw/` carrying exact RBI references, paragraphs, and clauses checked against official publications. Compute SHA-256 hashes directly from raw source files.
 - **Impact:** Reliable, offline-reproducible ingestion with 100% deterministic verification without relying on external network requests during judging or testing.
+
+
+## Decision 10: Sequential Vitest Execution to Prevent SQLite Worker Lock Contention
+- **Context:** Vitest runs test suites across multiple worker threads concurrently by default. Because our tests verify live database transactions, WAL checkpoints, and snapshot rollback operations on the SQLite file, concurrent tests rolling back state caused race conditions.
+- **Decision:** Configured Vitest to run with `--fileParallelism false` (`package.json`), ensuring each suite runs in clean sequence while preserving blazing fast execution (< 400ms for the full suite).
+- **Impact:** 100% deterministic test execution with zero database lock conflicts.
+
+## Decision 11: Two-Tier Governance Alert Architecture
+- **Context:** Regulated institutions face both routine mechanical anomalies (soft hyphenation, whitespace drift) and critical prudential actions (capital delta sign-off, unresolved circular targets). Treating them identically burdens compliance officers with trivialities or risks auto-resolving material legal changes.
+- **Decision:** Implemented a strict two-tier model: `low_auto` alerts support agent auto-repair; `high_hitl` alerts mandate a human compliance officer sign-off button that logs the officer's name, role, and ISO timestamp directly to the append-only SHA-256 audit log.

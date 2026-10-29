@@ -204,38 +204,38 @@ describe("Step 2 Core Tests", () => {
 
     it("evaluates document status correctly on as-of dates", () => {
       const db = getDb();
-      // Seed test documents and relations
+      // Seed isolated test documents and relations
       db.prepare(`
         INSERT OR REPLACE INTO reg_pillars (id, key, title)
-        VALUES ('pil_test', 'PIL_TEST', 'Test Pillar')
+        VALUES ('pil_unit_test', 'PIL_UNIT_TEST', 'Unit Test Pillar')
       `).run();
 
       db.prepare(`
         INSERT OR REPLACE INTO reg_documents (id, pillar_id, key, version_label, title, rbi_ref, kind, issued_date, effective_date, sha256)
-        VALUES ('doc_irac', 'pil_test', 'DOC_IRAC_2025', 'v1', 'IRAC 2025', 'RBI/2025/01', 'directions', '2025-11-28', '2025-11-28', 'hash1')
+        VALUES ('doc_irac_unit_test', 'pil_unit_test', 'DOC_IRAC_UNIT_TEST', 'v1', 'IRAC 2025', 'RBI/2025/UT01', 'directions', '2025-11-28', '2025-11-28', 'hash1')
       `).run();
 
       db.prepare(`
         INSERT OR REPLACE INTO reg_documents (id, pillar_id, key, version_label, title, rbi_ref, kind, issued_date, effective_date, sha256)
-        VALUES ('doc_ecl', 'pil_test', 'DOC_ECL_2026', 'v3', 'ECL 2026', 'RBI/2026/02', 'directions', '2026-04-27', '2027-04-01', 'hash2')
+        VALUES ('doc_ecl_unit_test', 'pil_unit_test', 'DOC_ECL_UNIT_TEST', 'v3', 'ECL 2026', 'RBI/2026/UT02', 'directions', '2026-04-27', '2027-04-01', 'hash2')
       `).run();
 
       db.prepare(`
         INSERT OR REPLACE INTO reg_relations (id, src_doc_id, rel_type, target_raw, target_doc_id, effective_date, evidence_span, status)
-        VALUES ('rel_test', 'doc_ecl', 'repeals', 'IRAC 2025', 'doc_irac', '2027-04-01', 'Repeals 2025 Directions', 'verified')
+        VALUES ('rel_unit_test', 'doc_ecl_unit_test', 'repeals', 'IRAC 2025', 'doc_irac_unit_test', '2027-04-01', 'Repeals 2025 Directions', 'verified')
       `).run();
 
       // Before 2025-11-28 -> not yet effective
-      expect(statusOn("doc_irac", "2025-01-01").status).toBe("not_yet_effective");
+      expect(statusOn("doc_irac_unit_test", "2025-01-01").status).toBe("not_yet_effective");
       // On 2026-05-01 -> in force
-      expect(statusOn("doc_irac", "2026-05-01").status).toBe("in_force");
-      // On 2027-04-01 -> repealed by doc_ecl
-      expect(statusOn("doc_irac", "2027-04-01").status).toBe("repealed");
+      expect(statusOn("doc_irac_unit_test", "2026-05-01").status).toBe("in_force");
+      // On 2027-04-01 -> repealed by doc_ecl_unit_test
+      expect(statusOn("doc_irac_unit_test", "2027-04-01").status).toBe("repealed");
 
-      // doc_ecl before 2027-04-01 -> not yet effective
-      expect(statusOn("doc_ecl", "2026-10-01").status).toBe("not_yet_effective");
-      // doc_ecl on 2027-04-01 -> in force
-      expect(statusOn("doc_ecl", "2027-04-01").status).toBe("in_force");
+      // doc_ecl_unit_test before 2027-04-01 -> not yet effective
+      expect(statusOn("doc_ecl_unit_test", "2026-10-01").status).toBe("not_yet_effective");
+      // doc_ecl_unit_test on 2027-04-01 -> in force
+      expect(statusOn("doc_ecl_unit_test", "2027-04-01").status).toBe("in_force");
     });
   });
 });

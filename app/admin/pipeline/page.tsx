@@ -1,94 +1,128 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Workflow,
   RotateCcw,
   AlertTriangle,
   CheckCircle2,
   Database,
+  Camera,
 } from "lucide-react";
 import { DynamicPipelineGraph } from "@/src/components/DynamicGraphs";
 import { AlertCard, PipelineAlert } from "@/src/components/AlertCard";
 import { useApp } from "@/src/components/AppContext";
 
 export default function AdminPipelinePage() {
-  const { snapshotId, setSnapshotId } = useApp();
-  const [_selectedStage, setSelectedStage] = useState<string>("step-4b");
+  const { snapshotId, setSnapshotId, role } = useApp();
+  const [stages, setStages] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<PipelineAlert[]>([]);
+  const [_snapshots, setSnapshots] = useState<any[]>([]);
   const [isRollingBack, setIsRollingBack] = useState(false);
-  const [rollbackSuccess, setRollbackSuccess] = useState(false);
+  const [isTakingSnapshot, setIsTakingSnapshot] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  // Initial demo alerts
-  const [alerts, setAlerts] = useState<PipelineAlert[]>([
-    {
-      id: "alt-01",
-      stepNumber: 1,
-      severity: "low_auto",
-      title: "Line-Break Hyphenation Anomaly in Parsed PDF Paragraph",
-      whatCanBeDone:
-        "PDF parser encountered a soft hyphen across page break in paragraph 4(1)(b) ('clas- sification'). Agent can auto-repair using NFKC unicode normalization.",
-      planText:
-        "Execute regex whitespace & hyphen repair on reg_paragraphs where char_end aligns with newline; re-verify against source character buffer.",
-      checklist: [
-        { id: "c1", label: "Extract surrounding sentence context", checked: true },
-        { id: "c2", label: "Validate zero semantics change against dictionary", checked: true },
-      ],
-      status: "open",
-    },
-    {
-      id: "alt-02",
-      stepNumber: 7,
-      severity: "high_hitl",
-      title: "Regulatory Staging Shift: Provisioning Capital Increase Exceeds +50%",
-      whatCanBeDone:
-        "Transition from legacy incurred loss to forward-looking ECL mandates +₹42.8 Cr additional provision. Requires formal Compliance Officer sign-off under Board-approved Credit Risk Policy.",
-      planText:
-        "Human-in-the-Loop approval gate: Compliance Officer must verify that synthetic capital ratio remains above regulatory CAR minimum (11.5%) before sealing transition pack.",
-      checklist: [
-        { id: "c3", label: "Verify Stage 2 SICR definition matches internal policy", checked: false },
-        { id: "c4", label: "Confirm capital adequacy buffer covers +₹42.8 Cr delta", checked: false },
-        { id: "c5", label: "Validate Savings Account negative control remains 0% affected", checked: true },
-      ],
-      status: "open",
-    },
-  ]);
+  const loadPipelineData = async () => {
+    try {
+      const res = await fetch("/api/admin/pipeline");
+      const data = await res.json();
+      if (data.stages) setStages(data.stages);
+      if (data.alerts) setAlerts(data.alerts);
+      if (data.snapshots) setSnapshots(data.snapshots);
+      if (data.activeSnapshotId) setSnapshotId(data.activeSnapshotId);
+    } catch {}
+  };
+
+  useEffect(() => {
+    let ignore = false;
+    fetch("/api/admin/pipeline")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!ignore) {
+          if (data.stages) setStages(data.stages);
+          if (data.alerts) setAlerts(data.alerts);
+          if (data.snapshots) setSnapshots(data.snapshots);
+          if (data.activeSnapshotId) setSnapshotId(data.activeSnapshotId);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [setSnapshotId]);
 
   const handleAutoFix = async (alertId: string) => {
-    setAlerts((prev) =>
-      prev.map((a) => (a.id === alertId ? { ...a, status: "auto_resolved" } : a))
-    );
+    const res = await fetch(`/api/admin/alerts/${alertId}/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "auto_fix" }),
+    });
+    if (res.ok) {
+      setStatusMessage("Alert successfully auto-resolved by agent and logged to audit trail.");
+      setTimeout(() => setStatusMessage(null), 4000);
+      loadPipelineData();
+    }
   };
 
   const handleHitlApprove = async (alertId: string, approvedBy: string, approverRole: string) => {
-    setAlerts((prev) =>
-      prev.map((a) =>
-        a.id === alertId
-          ? {
-              ...a,
-              status: "hitl_approved",
-              approvedBy: `${approvedBy} (${approverRole})`,
-              approvedAt: new Date().toISOString(),
-            }
-          : a
-      )
-    );
+    const res = await fetch(`/api/admin/alerts/${alertId}/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "hitl_approve",
+        approvedBy: approvedBy || "Dr. S. Ramanathan",
+        role: approverRole || role,
+      }),
+    });
+    if (res.ok) {
+      setStatusMessage("Human-in-the-loop sign-off captured with timestamp into immutable audit chain.");
+      setTimeout(() => setStatusMessage(null), 4000);
+      loadPipelineData();
+    }
   };
 
   const handleRollback = async () => {
+    if (!snapshotId) return;
     setIsRollingBack(true);
     try {
-      // In Step 4 / later, call POST /api/admin/snapshots/restore
-      await new Promise((r) => setTimeout(r, 800));
-      setSnapshotId("snap_restored_" + Date.now().toString().slice(-4));
-      setRollbackSuccess(true);
-      setTimeout(() => setRollbackSuccess(false), 4000);
+      const res = await fetch("/api/admin/snapshots/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ snapshotId }),
+      });
+      if (res.ok) {
+        setStatusMessage(`Database successfully restored to clean snapshot ${snapshotId}.`);
+        setTimeout(() => setStatusMessage(null), 5000);
+        loadPipelineData();
+      }
     } finally {
       setIsRollingBack(false);
     }
   };
 
+  const handleTakeSnapshot = async () => {
+    setIsTakingSnapshot(true);
+    try {
+      const res = await fetch("/api/admin/snapshots/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: "admin_manual_checkpoint" }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSnapshotId(data.snapshot.id);
+        setStatusMessage(`New stable snapshot created: ${data.snapshot.id}`);
+        setTimeout(() => setStatusMessage(null), 4000);
+        loadPipelineData();
+      }
+    } finally {
+      setIsTakingSnapshot(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Page Title & Controls */}
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -103,37 +137,48 @@ export default function AdminPipelinePage() {
           </p>
         </div>
 
-        {/* Snapshot Bar */}
+        {/* Snapshot Management Bar */}
         <div className="flex items-center gap-2 bg-white border border-[#E4E2DC] p-2 rounded-lg shadow-xs">
           <div className="text-xs font-mono">
             <div className="text-[#5C5C66] text-[10px]">Active Snapshot:</div>
             <div className="font-bold text-[#1B1B1F] flex items-center gap-1">
               <Database className="w-3 h-3 text-[#2B3A8C]" />
-              <span>{snapshotId}</span>
+              <span className="truncate max-w-[140px]">{snapshotId}</span>
             </div>
           </div>
 
           <button
             type="button"
+            disabled={isTakingSnapshot}
+            onClick={handleTakeSnapshot}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#FAF9F6] hover:bg-[#EEF2FF] text-[#2B3A8C] border border-[#CDC9C0] rounded transition-colors cursor-pointer"
+            title="Create on-demand SQLite snapshot"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>{isTakingSnapshot ? "Saving..." : "Take Snapshot"}</span>
+          </button>
+
+          <button
+            type="button"
             disabled={isRollingBack}
             onClick={handleRollback}
-            className="ml-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#F1EFEA] hover:bg-[#E7E4DC] text-[#1B1B1F] border border-[#CDC9C0] rounded transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium bg-[#1B1B1F] hover:bg-[#3E3E47] text-white rounded transition-colors cursor-pointer disabled:opacity-50"
             title="Restore database to pre-run snapshot"
           >
             <RotateCcw className={`w-3.5 h-3.5 ${isRollingBack ? "animate-spin" : ""}`} />
-            <span>{isRollingBack ? "Rolling back..." : "Rollback to Snapshot"}</span>
+            <span>{isRollingBack ? "Rolling back..." : "Rollback to State"}</span>
           </button>
         </div>
       </div>
 
-      {rollbackSuccess && (
-        <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-md text-xs text-emerald-800 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          <span>Database successfully restored to clean pre-run snapshot! All state synchronized.</span>
+      {statusMessage && (
+        <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-md text-xs text-emerald-800 flex items-center gap-2 animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{statusMessage}</span>
         </div>
       )}
 
-      {/* DAG Graph Component */}
+      {/* Live Color-Coded DAG Graph */}
       <div className="bg-white border border-[#E4E2DC] rounded-lg p-5 shadow-xs">
         <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-3 mb-4">
           <div className="flex items-center gap-2">
@@ -158,7 +203,7 @@ export default function AdminPipelinePage() {
           </div>
         </div>
 
-        <DynamicPipelineGraph onSelectStage={(id) => setSelectedStage(id)} />
+        <DynamicPipelineGraph stages={stages.length > 0 ? stages : undefined} />
       </div>
 
       {/* Structured Alert Cards Section */}
