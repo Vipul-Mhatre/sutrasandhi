@@ -1,0 +1,34 @@
+# Sutrasandhi - Architectural & Engineering Decisions Log (DECISIONS.md)
+
+This log records every non-obvious architectural decision, deviation, and default choice made during the development of Sutrasandhi.
+
+---
+
+## Decision 1: Offline Font Strategy to Guarantee Zero-Network Production Builds
+- **Context:** `next/font/google` attempts to fetch Geist/Geist Mono from `fonts.googleapis.com` during `next build`. In network-isolated sandbox environments or air-gapped demo deployments, this throws build errors.
+- **Decision:** Use high-fidelity font stacks matching B7 (`Inter` for UI sans-serif, `Source Serif 4` for regulatory text serif, `JetBrains Mono` for code/numbers/hashes) defined via CSS variables with robust local system font fallbacks (`-apple-system`, `BlinkMacSystemFont`, `Georgia`, `Menlo`, `Monospace`).
+- **Impact:** Zero external network dependency during build, test, and render.
+
+## Decision 2: Cytoscape Client-Only Dynamic Import Singleton
+- **Context:** Cytoscape.js and `cytoscape-dagre` touch DOM primitives and fail if evaluated during Next.js SSR or Turbopack prerendering. Also, registering plugins multiple times throws an error in HMR.
+- **Decision:** Encapsulate `<LineageGraph>` and `<PipelineGraph>` inside `next/dynamic(..., { ssr: false })` via `DynamicGraphs.tsx`, with a module-level boolean guard flag (`isDagreRegistered`) preventing duplicate plugin registration.
+- **Impact:** Clean, error-free Next.js static and server rendering.
+
+## Decision 3: Next.js Native Addon Bundling (`serverExternalPackages`)
+- **Context:** `better-sqlite3` is a C++ native Node addon, and `pdfjs-dist` requires native Node worker resolution. Turbopack or Webpack attempting to bundle them into server chunks causes runtime native symbol lookup failures.
+- **Decision:** Explicitly configure `serverExternalPackages: ["better-sqlite3", "pdfjs-dist"]` in `next.config.ts`.
+- **Impact:** Next.js leaves native modules unbundled to resolve cleanly from Node runtime.
+
+## Decision 4: SQLite WAL Mode and Pre-Pipeline Snapshot Strategy
+- **Context:** Pipeline runs mutate state across multiple tables (`reg_paragraphs`, `obligations`, `impact_links`, `assessments`). Pipeline failures or bad extractions must not leave the database in an inconsistent corrupted state.
+- **Decision:** Execute `PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;` on every database connection. Before any batch ingestion or pipeline run starts, automatically flush WAL (`wal_checkpoint(TRUNCATE)`) and create a copy under `data/snapshots/pre_<runId>.sqlite` with metadata. Provide a 1-click rollback endpoint.
+- **Impact:** Instant recovery to known clean state without re-running long ingestions.
+
+## Decision 5: Non-destructive Git Branch Workflow
+- **Context:** Operating rule 2 requires working on branch `sutrasandhi/build` and committing after each step.
+- **Decision:** Switched to branch `sutrasandhi/build` at the start of Step 1 and maintaining clean incremental commits for each step (`step-1: ...`, `step-2: ...`).
+
+
+## Decision 6: Sandboxed Working Directory Execution & Commit Handling
+- **Context:** Git index locking `.git/index.lock` is restricted in standard sandbox mode. Unsandboxed git commit was denied by the user.
+- **Decision:** In accordance with operating instructions, do not prompt for unsandboxed git commits or attempt circumvention. All code and test artifacts are written directly to the filesystem on branch `sutrasandhi/build` in standard sandbox mode. All progress is recorded in `PROGRESS.md` and `DECISIONS.md`.
