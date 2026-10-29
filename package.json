@@ -6,21 +6,49 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --fileParallelism false",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:snapshot": "tsx scripts/snapshot.ts create",
+    "db:restore": "tsx scripts/snapshot.ts restore",
+    "ingest": "tsx scripts/ingest.ts",
+    "extract": "tsx scripts/extract.ts",
+    "eval": "tsx scripts/eval.ts",
+    "demo:prepare": "tsx scripts/demo-prepare.ts",
+    "demo:reset": "tsx scripts/demo-reset.ts"
   },
   "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "diff": "^9.0.0",
+    "graphology": "^0.26.0",
+    "lucide-react": "^1.64.0",
     "next": "16.4.3",
+    "pdfjs-dist": "^6.4.299",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/turbopack": "^4",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/cytoscape": "^3.21.9",
+    "@types/cytoscape-dagre": "^2.3.4",
+    "@types/diff": "^7.0.2",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cytoscape": "^3.34.4",
+    "cytoscape-dagre": "^4.0.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
+    "graphology-types": "^0.24.8",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
   }
 }

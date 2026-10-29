@@ -1,0 +1,30 @@
+{
+  "key": "doc-amend-credit-risk-2026",
+  "rbi_ref": "DOR.CRE.REC.21/21.04.048/2026-27",
+  "title": "Reserve Bank of India (Credit Risk Management) Second Amendment Directions, 2026",
+  "issued_date": "2026-04-27",
+  "effective_date": "2027-04-01",
+  "kind": "amendment",
+  "version_label": "v2.1",
+  "pillar_key": "IRAC_ECL_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Amendments to Credit Risk Management Norms",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Alignment with Expected Credit Loss Framework",
+          "summary": "Amends credit underwriting definitions to align with 2026 ECL Directions with effect from 1 April 2027.",
+          "paragraphs": [
+            {
+              "ref_path": "Para 1",
+              "page": 1,
+              "text": "In the Master Direction on Credit Risk Management, the words 'provisions towards standard assets' shall be substituted by 'provisions towards Stage 1 and Stage 2 expected credit losses' with effect from April 1, 2027."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

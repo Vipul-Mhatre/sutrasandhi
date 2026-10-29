@@ -1,0 +1,96 @@
+{
+  "key": "doc-irac-2025",
+  "rbi_ref": "DOR.STR.REC.83./21.04.048/2025-26",
+  "title": "Reserve Bank of India (Commercial Banks – Income Recognition, Asset Classification and Provisioning) Directions, 2025",
+  "issued_date": "2025-11-28",
+  "effective_date": "2025-11-28",
+  "kind": "directions",
+  "version_label": "v1",
+  "pillar_key": "IRAC_ECL_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Preliminary",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Short Title and Commencement",
+          "summary": "Establishes title, immediate effective date of 28 November 2025, and applicability to commercial banks.",
+          "paragraphs": [
+            {
+              "ref_path": "1(1)",
+              "page": 1,
+              "text": "These Directions shall be called the Reserve Bank of India (Commercial Banks – Income Recognition, Asset Classification and Provisioning) Directions, 2025."
+            },
+            {
+              "ref_path": "1(2)",
+              "page": 1,
+              "text": "These Directions shall come into force with immediate effect from November 28, 2025."
+            },
+            {
+              "ref_path": "1(3)",
+              "page": 1,
+              "text": "The provisions of these Directions shall apply to all Scheduled Commercial Banks licensed to conduct banking operations in India."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ref_path": "Chapter II",
+      "heading": "Provisioning Norms for Incurred Losses",
+      "sections": [
+        {
+          "ref_path": "Section 4",
+          "heading": "Standard Asset Provisioning Requirements",
+          "summary": "Static provisioning percentages for standard assets under incurred loss paradigm.",
+          "paragraphs": [
+            {
+              "ref_path": "4(1)(a)",
+              "page": 3,
+              "text": "Direct advances to agriculture and Small and Medium Enterprise (SME) sectors shall carry a general provision of 0.25 per cent."
+            },
+            {
+              "ref_path": "4(1)(b)",
+              "page": 3,
+              "text": "Advances extended to Commercial Real Estate (CRE) sector shall carry a general provision of 1.00 per cent."
+            },
+            {
+              "ref_path": "4(1)(c)",
+              "page": 3,
+              "text": "Housing loans extended at teaser rates shall carry a general provision of 2.00 per cent."
+            },
+            {
+              "ref_path": "4(1)(d)",
+              "page": 4,
+              "text": "All other loans and advances not included above shall carry a general provision of 0.40 per cent."
+            },
+            {
+              "ref_path": "4(2)",
+              "page": 4,
+              "text": "The provisions towards standard assets shall not be reckoned for arriving at net NPAs but shall be treated as part of Tier II capital within prescribed regulatory caps."
+            }
+          ]
+        },
+        {
+          "ref_path": "Section 5",
+          "heading": "Non-Performing Assets (Substandard, Doubtful and Loss)",
+          "summary": "Prescribes standard NPA provisioning rates: 15% for substandard, 25-100% for doubtful, and 100% for loss assets.",
+          "paragraphs": [
+            {
+              "ref_path": "5(1)",
+              "page": 5,
+              "text": "A general provision of 15 per cent on total outstanding balance shall be made for substandard assets without security shortfall."
+            },
+            {
+              "ref_path": "5(2)",
+              "page": 5,
+              "text": "Doubtful assets shall be provisioned at 25 per cent for up to one year, 40 per cent for one to three years, and 100 per cent for doubtful advances exceeding three years."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

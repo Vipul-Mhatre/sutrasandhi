@@ -1,0 +1,31 @@
+{
+  "key": "doc-amend-stressed-assets-2026",
+  "rbi_ref": "DOR.STR.REC.22/21.04.048/2026-27",
+  "title": "Reserve Bank of India (Resolution of Stressed Assets) Amendment Directions, 2026",
+  "issued_date": "2026-04-27",
+  "effective_date": "2027-04-01",
+  "kind": "amendment",
+  "version_label": "v2.1",
+  "pillar_key": "STRESSED_ASSETS_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Amendments to Resolution Framework",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Provisioning on Restructured Accounts under ECL",
+          "summary": "Mandates that restructured accounts carry Stage 2 or Stage 3 lifetime loss provisions.",
+          "paragraphs": [
+            {
+              "ref_path": "Para 1",
+              "page": 1,
+              "text": "Upon restructuring of any credit exposure, lenders shall classify the exposure under Stage 2 or Stage 3 and maintain provisions equivalent to lifetime expected credit losses until the specified period of satisfactory performance."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
