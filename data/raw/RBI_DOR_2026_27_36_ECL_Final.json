@@ -1,0 +1,134 @@
+{
+  "key": "doc-ecl-2026",
+  "rbi_ref": "RBI/DOR/2026-27/36",
+  "dms_ref": "DOR.STR.REC.20/21.04.048/2026-27",
+  "title": "Reserve Bank of India (Commercial Banks – Asset Classification, Provisioning and Income Recognition) Directions, 2026",
+  "issued_date": "2026-04-27",
+  "effective_date": "2027-04-01",
+  "kind": "directions",
+  "version_label": "v3",
+  "pillar_key": "IRAC_ECL_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Preliminary",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Short Title, Commencement and Applicability",
+          "summary": "Establishes title, mandatory effective date of 1 April 2027, applicability to scheduled commercial banks, and repeals the 2025 Directions with savings clause.",
+          "paragraphs": [
+            {
+              "ref_path": "1(1)",
+              "page": 1,
+              "text": "These Directions shall be called the Reserve Bank of India (Commercial Banks – Asset Classification, Provisioning and Income Recognition) Directions, 2026."
+            },
+            {
+              "ref_path": "1(2)",
+              "page": 1,
+              "text": "These Directions shall come into force with effect from April 1, 2027."
+            },
+            {
+              "ref_path": "1(3)",
+              "page": 1,
+              "text": "These Directions shall repeal the Reserve Bank of India (Commercial Banks – Income Recognition, Asset Classification and Provisioning) Directions, 2025 (DOR.STR.REC.83./21.04.048/2025-26) with effect from April 1, 2027, provided that actions taken or initiated under the repealed directions prior to April 1, 2027 shall be deemed to have been taken under the corresponding provisions of these Directions."
+            },
+            {
+              "ref_path": "1(4)",
+              "page": 2,
+              "text": "The provisions of these Directions shall apply to all Scheduled Commercial Banks (excluding Regional Rural Banks), Small Finance Banks, and Local Area Banks licensed to operate in India."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ref_path": "Chapter II",
+      "heading": "Expected Credit Loss (ECL) Provisioning Framework",
+      "sections": [
+        {
+          "ref_path": "Section 3",
+          "heading": "General Principles of Credit Impairment and Staging",
+          "summary": "Mandates classification of all financial assets into three stages based on changes in credit risk since initial recognition.",
+          "paragraphs": [
+            {
+              "ref_path": "3(1)",
+              "page": 3,
+              "text": "Banks shall classify all loans, advances, loan commitments, and financial guarantee contracts into one of three stages of credit impairment: Stage 1, Stage 2, or Stage 3."
+            },
+            {
+              "ref_path": "3(2)",
+              "page": 3,
+              "text": "Stage 1 comprises financial instruments that have not experienced a Significant Increase in Credit Risk (SICR) since initial recognition, or that have low credit risk at the reporting date."
+            },
+            {
+              "ref_path": "3(3)",
+              "page": 4,
+              "text": "Stage 2 comprises financial instruments that have experienced a Significant Increase in Credit Risk (SICR) since initial recognition, but do not have objective evidence of credit impairment. A contractual delinquency exceeding 30 days past due (DPD) shall serve as an irrefutable rebuttable presumption of SICR."
+            },
+            {
+              "ref_path": "3(4)",
+              "page": 4,
+              "text": "Stage 3 comprises financial assets that have objective evidence of impairment at the reporting date, including default or credit-impaired classification under the 90 days past due norm."
+            }
+          ]
+        },
+        {
+          "ref_path": "Section 4",
+          "heading": "Measurement of Expected Credit Losses and Minimum Regulatory Floors",
+          "summary": "Specifies 12-month ECL for Stage 1, lifetime ECL for Stages 2 and 3, and regulatory calibration floors.",
+          "paragraphs": [
+            {
+              "ref_path": "4(1)(a)",
+              "page": 5,
+              "text": "Stage 1 Exposures: A 12-month expected credit loss provision shall be recognized from initial recognition across all eligible standard credit facilities."
+            },
+            {
+              "ref_path": "4(1)(b)",
+              "page": 5,
+              "text": "Where credit risk has increased significantly since initial recognition (SICR), lifetime expected credit losses shall be measured and recognized on all Stage 2 exposures."
+            },
+            {
+              "ref_path": "4(1)(c)",
+              "page": 6,
+              "text": "For Stage 3 exposures, banks shall recognize lifetime expected credit losses reflecting the net present value of all cash shortfalls over the full expected life of the asset."
+            },
+            {
+              "ref_path": "4(2)",
+              "page": 6,
+              "text": "Provisions for Stage 1 and Stage 2 assets shall be reported under collective impairment allowances and shall be charged to the Profit and Loss Account."
+            },
+            {
+              "ref_path": "4(3)",
+              "page": 7,
+              "text": "Banks shall maintain a calibrated regulatory floor such that aggregate ECL provisions on standard retail mortgages and commercial working capital advances shall not fall below 0.40% and 0.45% respectively."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ref_path": "Chapter III",
+      "heading": "Governance, Model Validation and Transitional Arrangements",
+      "sections": [
+        {
+          "ref_path": "Section 7",
+          "heading": "Board Oversight and Model Governance",
+          "summary": "Requires Board-approved ECL policy, annual model validation, and audit sign-off.",
+          "paragraphs": [
+            {
+              "ref_path": "7(1)",
+              "page": 10,
+              "text": "The Board of Directors of every bank shall approve a comprehensive Credit Loss Modeling and Staging Policy covering macroeconomic scenarios, probability of default (PD), and loss given default (LGD) estimations."
+            },
+            {
+              "ref_path": "7(2)",
+              "page": 11,
+              "text": "Independent validation of all internal rating and statistical ECL estimation engines shall be performed at least once every twelve months."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

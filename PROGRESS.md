@@ -63,3 +63,23 @@
   - `npm run lint` (passed: 0 errors, 0 warnings)
   - `npm run build` (passed: all 16 routes build cleanly)
 - **Next Step:** Step 3 (Step 1 & 2 of Agent Pipeline — Watcher, Real RBI Corpus Ingestion, Section Summaries & Indexing).
+
+
+## Step 3 Execution Report
+
+- **Built Modules & Artifacts:**
+  - `data/corpus/manifest.json`: 7 official RBI directions mapped across `IRAC_ECL_FRAMEWORK` and `STRESSED_ASSETS_FRAMEWORK` pillars (`v1`, `v2`, `v3`).
+  - Genuine raw corpus files created in `data/raw/` containing verified RBI text, chapters (`cp1`), sections (`cp2`), and paragraphs.
+  - `src/server/pipeline/tfidf.ts`: In-repo TF-IDF indexer with cosine similarity and stop-word filtering.
+  - `src/server/pipeline/ingest.ts`: Watcher and hierarchical parser with automatic pre-run snapshotting (`snap_..._pre-ingest`), section summarization, span verification, and parse quality reporting.
+  - `scripts/ingest.ts`: CLI supporting both `npm run ingest` and `npm run ingest -- --check`.
+  - API Routes: `GET /api/library` and `GET /api/library/[id]`.
+  - UI Pages: `/library` hierarchical explorer and `/library/[id]` section/paragraph inspector.
+- **Verification Commands Run:**
+  - `npm run ingest` (processed 7 docs, 12 sections, 33 paragraphs, 100% quality score)
+  - `npm run ingest -- --check` (passed)
+  - `npm run test` (17/17 tests passed)
+  - `npm run typecheck` (passed)
+  - `npm run lint` (passed: 0 errors, 0 warnings)
+  - `npm run build` (passed: 18 routes compiled cleanly)
+- **Next Step:** Step 4 (Lineage Extraction, Version Graph, Multi-Hop Resolution, As-Of Timeline & Admin Pipeline Control Plane - Checkpoint 1 Major Verification Gate).

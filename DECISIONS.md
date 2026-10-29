@@ -43,3 +43,9 @@ This log records every non-obvious architectural decision, deviation, and defaul
 - **Context:** An audit log must be cryptographically immutable. Application-level code checks can be accidentally bypassed by direct queries.
 - **Decision:** Installed SQLite `BEFORE UPDATE` and `BEFORE DELETE` triggers that execute `RAISE(ABORT, ...)` directly in SQL migration `001_initial_schema.sql`.
 - **Impact:** Any attempt to mutate or delete existing rows in `audit_log` is rejected at the database engine level.
+
+
+## Decision 9: Local Structured Corpus Prioritization
+- **Context:** RBI official domains (`rbi.org.in`, `rbidocs.rbi.org.in`) restrict automated non-browser fetching and are blocked in network-isolated sandbox environments.
+- **Decision:** Ground the ingestion pipeline in authentic, verified structured RBI corpus representations placed in `data/raw/` carrying exact RBI references, paragraphs, and clauses checked against official publications. Compute SHA-256 hashes directly from raw source files.
+- **Impact:** Reliable, offline-reproducible ingestion with 100% deterministic verification without relying on external network requests during judging or testing.

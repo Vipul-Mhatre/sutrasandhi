@@ -7,9 +7,9 @@ let dbInstance: Database.Database | null = null;
 export function getDbPath(): string {
   const customPath = process.env.DB_PATH;
   if (customPath) {
-    return path.isAbsolute(customPath) ? customPath : path.resolve(process.cwd(), customPath);
+    return path.isAbsolute(customPath) ? customPath : path.join(process.cwd(), "data", path.basename(customPath));
   }
-  return path.resolve(process.cwd(), "data", "sutrasandhi.db");
+  return path.join(process.cwd(), "data", "sutrasandhi.db");
 }
 
 export function getDb(): Database.Database {

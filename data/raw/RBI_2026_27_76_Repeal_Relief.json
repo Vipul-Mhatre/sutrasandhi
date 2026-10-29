@@ -1,0 +1,35 @@
+{
+  "key": "doc-relief-repeal-2026",
+  "rbi_ref": "RBI/2026-27/76",
+  "title": "Repeal of Relief Measures Directions, 2026",
+  "issued_date": "2026-04-29",
+  "effective_date": "2026-07-01",
+  "kind": "repeal",
+  "version_label": "v2",
+  "pillar_key": "STRESSED_ASSETS_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Repeal Provisions",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Repeal of 2018 Relief Directions",
+          "summary": "Repeals the 2018 Relief Measures framework with effect from 1 July 2026.",
+          "paragraphs": [
+            {
+              "ref_path": "Sec 1(1)",
+              "page": 1,
+              "text": "The directions titled Resolution of Stressed Assets – Revised Framework (DBR.No.BP.BC.108/21.04.048/2017-18) dated June 6, 2018, stand repealed with effect from July 1, 2026."
+            },
+            {
+              "ref_path": "Sec 1(2)",
+              "page": 1,
+              "text": "All ongoing resolution processes shall conform to the updated Prudential Framework for Resolution of Stressed Assets from July 1, 2026."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

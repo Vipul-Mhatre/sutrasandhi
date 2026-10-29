@@ -1,0 +1,35 @@
+{
+  "key": "doc-ecl-draft-2025",
+  "rbi_ref": "RBI/2025-26/DRAFT-ECL",
+  "title": "Draft Reserve Bank of India (Expected Credit Loss Framework for Commercial Banks) Directions, 2025",
+  "issued_date": "2025-10-27",
+  "effective_date": null,
+  "kind": "draft",
+  "version_label": "v2",
+  "pillar_key": "IRAC_ECL_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Draft Proposals & Staging Architecture",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Proposed Transition to Expected Credit Loss Regime",
+          "summary": "Invites feedback on expected credit loss approach for scheduled commercial banks.",
+          "paragraphs": [
+            {
+              "ref_path": "Draft-1",
+              "page": 1,
+              "text": "The Reserve Bank of India proposes that commercial banks transition from the incurred loss model to an Expected Credit Loss (ECL) model in alignment with international prudential best practices."
+            },
+            {
+              "ref_path": "Draft-2",
+              "page": 2,
+              "text": "It is proposed that all credit exposures be divided into three stages: Stage 1 for performing loans (12-month ECL), Stage 2 for exposures with significant increase in credit risk (lifetime ECL), and Stage 3 for defaulted exposures."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

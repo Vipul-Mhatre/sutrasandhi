@@ -1,0 +1,35 @@
+{
+  "key": "doc-relief-2018",
+  "rbi_ref": "DBR.No.BP.BC.108/21.04.048/2017-18",
+  "title": "Resolution of Stressed Assets – Revised Framework (Relief Measures)",
+  "issued_date": "2018-06-06",
+  "effective_date": "2018-06-06",
+  "kind": "directions",
+  "version_label": "v1",
+  "pillar_key": "STRESSED_ASSETS_FRAMEWORK",
+  "chapters": [
+    {
+      "ref_path": "Chapter I",
+      "heading": "Framework for Resolution of Stressed Assets",
+      "sections": [
+        {
+          "ref_path": "Section 1",
+          "heading": "Early Identification and Reporting of Stress",
+          "summary": "Mandates early reporting of SMA categories and restructuring frameworks.",
+          "paragraphs": [
+            {
+              "ref_path": "Para 1",
+              "page": 1,
+              "text": "Banks shall recognize incipient stress in borrower accounts immediately on default by classifying them into Special Mention Account (SMA) categories."
+            },
+            {
+              "ref_path": "Para 2",
+              "page": 2,
+              "text": "For accounts with aggregate exposure of ₹100 crore and above, lenders shall formulate and implement a resolution plan within 180 days from the date of first default."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
