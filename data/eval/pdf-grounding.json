@@ -1,0 +1,86 @@
+{
+  "groundedAt": "2026-10-30T09:24:13.924Z",
+  "items": [
+    {
+      "key": "doc-amend-credit-risk-2026",
+      "paragraphs": 1,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": "Withdrawal of Master Circular on Deendayal Antyodaya Yojana – National Urban Livelihoods Mission (DAY-NULM) and related circulars",
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc-amend-stressed-assets-2026",
+      "paragraphs": 1,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": "Reporting on FIRMS portal – Issuance of Partly Paid Units by Investment Vehicles",
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc-ecl-2026",
+      "paragraphs": 15,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": "Alteration in the name of “North East Small Finance Bank Limited” to “slice Small Finance Bank Limited” in the Second Schedule to the Reserve Bank of India Act, 1934",
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc-ecl-draft-2025",
+      "paragraphs": 2,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": "RBI to conduct 2-day Variable Rate Reverse Repo (VRRR) auction under LAF on October 15, 2024",
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc-irac-2025",
+      "paragraphs": 10,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": "Submission of information to Credit Information Companies (CICs) by ARCs",
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc-relief-2018",
+      "paragraphs": 2,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": null,
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc-relief-repeal-2026",
+      "paragraphs": 2,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": "Standing Liquidity Facility for Primary Dealers",
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc_ecl_unit_test",
+      "paragraphs": 0,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": null,
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    },
+    {
+      "key": "doc_irac_unit_test",
+      "paragraphs": 0,
+      "groundedInRealPdf": 0,
+      "groundingPct": 0,
+      "realPdfAvailable": false,
+      "realPdfTitle": null,
+      "note": "No genuine RBI PDF available (CDN bot-wall); grounding not computable. Synthetic demo text, do not cite as RBI."
+    }
+  ]
+}

@@ -108,9 +108,18 @@ npm run demo:reset
 ```
 *Restores the database bit-for-bit from the golden snapshot in `< 20ms`!*
 
+### 5. RBI PDF Grounding (optional, manual download)
+The corpus JSONs are synthetic demo text shaped like RBI directions — `npm run audit:source` proves the `source_url`s point to unrelated genuine RBI notices. To ground paragraphs against real RBI PDFs:
+1. Open `data/eval/source-audit.json`, copy each `actualPdfUrl` into a normal browser (automated fetch is blocked by RBI's bot protection) and save as `data/pdfs/<manifest-key>.pdf` (e.g. `data/pdfs/doc-ecl-2026.pdf` — exact names required, the script rejects anything else).
+2. Run one command:
+```bash
+npm run pdf:verify
+```
+*Extracts PDF text (`pdf:extract`), grounds every paragraph verbatim against it (`pdf:ground` → `data/eval/pdf-grounding.json`), then re-runs benchmarks (`eval`). Check per-document grounding on `/library/[id]` under "RBI Source Verification".*
+
 ---
 
-## 5. Verification & Test Suite
+## 6. Verification & Test Suite
 
 Run the full automated test suite (36 unit tests + 5 adversarial and fault recovery tests):
 ```bash

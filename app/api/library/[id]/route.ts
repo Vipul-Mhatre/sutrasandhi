@@ -1,5 +1,17 @@
 import { NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
 import { getDb } from "@/src/server/db/connection";
+
+function loadJsonFile(name: string): any | null {
+  try {
+    const p = path.join(process.cwd(), "data", "eval", name);
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   request: Request,
@@ -47,6 +59,24 @@ export async function GET(
   }
 
   doc.chapters = chapters;
+
+  // Honest source verification: does the RBI source_url actually match this
+  // document, and is any paragraph grounded in genuine RBI PDF text?
+  const sourceAudit = loadJsonFile("source-audit.json");
+  const grounding = loadJsonFile("pdf-grounding.json");
+  const auditItem = sourceAudit?.items?.find((i: any) => i.key === doc.id) || null;
+  const groundItem = grounding?.items?.find((i: any) => i.key === doc.id) || null;
+  doc.sourceVerification = auditItem
+    ? {
+        verified: !!auditItem.sourceVerified,
+        actualRbiTitle: auditItem.actualRbiTitle,
+        actualPdfUrl: auditItem.actualPdfUrl,
+        manifestShaMatch: !!auditItem.shaMatch,
+        groundedParagraphs: groundItem?.groundedInRealPdf ?? 0,
+        groundingPct: groundItem?.groundingPct ?? 0,
+        realPdfAvailable: !!groundItem?.realPdfAvailable,
+      }
+    : null;
 
   return NextResponse.json({ document: doc });
 }

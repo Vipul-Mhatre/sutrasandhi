@@ -92,15 +92,37 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
     const docId = docEntry.key;
     const pillarId = docEntry.pillar_key === "IRAC_ECL_FRAMEWORK" ? "pil-irac-ecl" : "pil-stressed-assets";
 
-    // Compute actual sha256 of the raw file
+    // Compute actual sha256 of the raw file and verify against manifest.
+    // Manifest now stores the real local-file hash (see scripts/audit-source.ts).
+    // source_verified=false means the RBI source_url does not match the claimed
+    // title, so provenance is recorded honestly as synthetic-demo.
     const fileBuffer = fs.readFileSync(rawFilePath);
     const actualSha256 = crypto.createHash("sha256").update(fileBuffer).digest("hex");
+
+    if (docEntry.sha256 && docEntry.sha256 !== actualSha256) {
+      db.prepare(`
+        INSERT INTO pipeline_alerts (id, step_number, severity, title, what_can_be_done, plan_text, checklist_json, status)
+        VALUES (?, 1, 'high_hitl', ?, ?, ?, ?, 'open')
+      `).run(
+        `alt_hash_mismatch_${docId}_${Date.now().toString(36)}`,
+        `Local file hash mismatch for ${docEntry.title}`,
+        `File ${docEntry.local_file} sha ${actualSha256.slice(0, 12)}... does not match manifest ${String(docEntry.sha256).slice(0, 12)}....`,
+        "Re-run scripts/audit-source.ts and update data/corpus/manifest.json, or restore the golden snapshot.",
+        JSON.stringify([
+          { id: "c1", label: "Verify local file was not hand-edited", checked: false },
+          { id: "c2", label: "Re-run audit-source and update manifest sha", checked: false },
+        ])
+      );
+      throw new Error(`Hash mismatch for ${docId}: local file does not match manifest sha256.`);
+    }
+
+    const provenance = docEntry.source_verified === true ? "official" : "synthetic-demo";
 
     if (!options.checkOnly) {
       // Insert document
       db.prepare(`
         INSERT INTO reg_documents (id, pillar_id, key, version_label, title, rbi_ref, kind, issued_date, effective_date, source_url, local_path, sha256, parse_quality_json, provenance)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'official')
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           pillar_id = excluded.pillar_id,
           key = excluded.key,
@@ -128,7 +150,8 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
         docEntry.source_url,
         docEntry.local_file,
         actualSha256,
-        JSON.stringify({ paragraphsCount: 0 })
+        JSON.stringify({ paragraphsCount: 0 }),
+        provenance
       );
     }
 
@@ -145,7 +168,7 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
       if (!options.checkOnly) {
         db.prepare(`
           INSERT INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_status, provenance)
-          VALUES (?, ?, NULL, 'cp1', ?, ?, ?, 'verified', 'official')
+          VALUES (?, ?, NULL, 'cp1', ?, ?, ?, 'verified', ?)
           ON CONFLICT(id) DO UPDATE SET
             doc_id = excluded.doc_id,
             parent_section_id = excluded.parent_section_id,
@@ -155,7 +178,7 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
             summary_text = excluded.summary_text,
             summary_status = excluded.summary_status,
             provenance = excluded.provenance
-        `).run(chapId, docId, chap.ref_path, chap.heading, chap.heading);
+        `).run(chapId, docId, chap.ref_path, chap.heading, chap.heading, provenance);
       }
 
       for (const sec of chap.sections || []) {
@@ -180,7 +203,7 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
         if (!options.checkOnly) {
           db.prepare(`
             INSERT INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_evidence_span, summary_status, tfidf_terms_json, provenance)
-            VALUES (?, ?, ?, 'cp2', ?, ?, ?, ?, ?, ?, 'official')
+            VALUES (?, ?, ?, 'cp2', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               doc_id = excluded.doc_id,
               parent_section_id = excluded.parent_section_id,
@@ -201,7 +224,8 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
             sec.summary || sec.heading,
             summaryEvidenceSpan,
             summaryStatus,
-            JSON.stringify(tfidfTerms)
+            JSON.stringify(tfidfTerms),
+            provenance
           );
         }
 
@@ -216,7 +240,7 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
           if (!options.checkOnly) {
             db.prepare(`
               INSERT INTO reg_paragraphs (id, doc_id, section_id, ref_path, text, page, char_start, char_end, is_table, provenance)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'official')
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
               ON CONFLICT(id) DO UPDATE SET
                 doc_id = excluded.doc_id,
                 section_id = excluded.section_id,
@@ -227,7 +251,7 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
                 char_end = excluded.char_end,
                 is_table = excluded.is_table,
                 provenance = excluded.provenance
-            `).run(paraId, docId, secId, p.ref_path, p.text, p.page || 1, start, end);
+            `).run(paraId, docId, secId, p.ref_path, p.text, p.page || 1, start, end, provenance);
           }
         }
       }

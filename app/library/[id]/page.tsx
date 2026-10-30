@@ -62,7 +62,7 @@ export default function DocumentHierarchyPage() {
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <ProvenanceBadge type="Official RBI" />
+              <ProvenanceBadge type={document.provenance === "official" ? "Official RBI" : "Synthetic"} />
               <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#EEF2FF] text-[#2B3A8C]">
                 {document.rbi_ref}
               </span>
@@ -88,6 +88,49 @@ export default function DocumentHierarchyPage() {
           </div>
         </div>
       </div>
+
+      {/* RBI source verification — honest grounding status */}
+      {document.sourceVerification && (
+        <div
+          className={`border rounded-lg p-4 text-xs ${
+            document.sourceVerification.verified
+              ? "bg-emerald-50/40 border-emerald-200"
+              : "bg-amber-50/40 border-amber-200"
+          }`}
+        >
+          <div className="font-mono font-semibold text-[11px] uppercase tracking-wider text-[#5C5C66] mb-1.5">
+            RBI Source Verification
+          </div>
+          {document.sourceVerification.verified ? (
+            <p className="text-[#1B1B1F]">
+              Source URL content matches this document; {document.sourceVerification.groundedParagraphs} paragraph(s) grounded in genuine RBI PDF text ({document.sourceVerification.groundingPct}%).
+            </p>
+          ) : (
+            <div className="space-y-1 text-[#1B1B1F]">
+              <p>
+                <span className="font-semibold">Synthetic demo text</span> — the RBI source link below points to an unrelated genuine notification
+                ({document.sourceVerification.actualRbiTitle || "content mismatch"}), not this document. Do not cite as RBI.
+              </p>
+              <p className="font-mono text-[11px]">
+                RBI link:{" "}
+                <a
+                  href={document.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#2B3A8C] underline break-all"
+                >
+                  {document.source_url}
+                </a>
+              </p>
+              <p className="text-[#5C5C66]">
+                PDF grounding: {document.sourceVerification.realPdfAvailable
+                  ? `${document.sourceVerification.groundedParagraphs} grounded (${document.sourceVerification.groundingPct}%)`
+                  : "no genuine PDF fetchable (RBI CDN bot-wall) — see data/eval/source-audit.json"}.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Chapters (cp1) and Sections (cp2) Hierarchy */}
       <div className="space-y-6">

@@ -17,6 +17,11 @@
     "ingest": "tsx scripts/ingest.ts",
     "extract": "tsx scripts/extract.ts",
     "eval": "tsx scripts/eval.ts",
+    "audit:source": "tsx scripts/audit-source.ts",
+    "pdf:fetch": "tsx scripts/fetch-pdfs.ts",
+    "pdf:extract": "tsx scripts/extract-pdf-text.ts",
+    "pdf:ground": "tsx scripts/ground-paragraphs.ts",
+    "pdf:verify": "tsx scripts/extract-pdf-text.ts && tsx scripts/ground-paragraphs.ts && tsx scripts/eval.ts",
     "demo:prepare": "tsx scripts/demo-prepare.ts",
     "demo:reset": "tsx scripts/demo-reset.ts"
   },
