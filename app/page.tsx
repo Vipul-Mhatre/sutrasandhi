@@ -93,9 +93,9 @@ export default function RadarPage() {
             <div className="text-xs font-semibold text-[#5C5C66] uppercase tracking-wider mb-1">
               Level 3 Financial Impact
             </div>
-            <div className="text-sm font-semibold text-[#1B1B1F]">+₹42.8 Cr Capital Delta</div>
+            <div className="text-sm font-semibold text-[#1B1B1F]">+₹899.5 Cr Capital Delta</div>
             <p className="text-xs text-[#5C5C66] mt-1">
-              Stage 1/2/3 ECL provisioning variance computed deterministically over synthetic loan book.
+              -36 bps unadjusted CAR impact (-7 bps with RBI 5-year transitional phase-in).
             </p>
           </div>
         </div>
@@ -116,7 +116,7 @@ export default function RadarPage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
-              href="/assessments/ecl-2026-irac"
+              href="/assessments/evt-ecl-2026"
               className="px-3 py-1.5 rounded bg-[#1B1B1F] hover:bg-[#3E3E47] text-white text-xs font-semibold"
             >
               View Full Assessment

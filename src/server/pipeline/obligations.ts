@@ -30,8 +30,13 @@ export interface StructuredObligation {
 export function extractAndStoreObligations(): { totalExtracted: number; verifiedCount: number } {
   const db = getDb();
 
-  // Clear existing obligations for clean idempotency
-  db.prepare("DELETE FROM obligations").run();
+  // Clear existing dependent impact links and obligations cleanly for idempotency
+  try {
+    db.prepare("DELETE FROM impact_links").run();
+  } catch {}
+  try {
+    db.prepare("DELETE FROM obligations").run();
+  } catch {}
 
   // Filter paragraphs with normative triggers: 'shall', 'must', 'required'
   const normativeParas = db.prepare(`
@@ -108,10 +113,26 @@ export function extractAndStoreObligations(): { totalExtracted: number; verified
     const oblId = `obl_${para.doc_id}_${para.id}`;
 
     db.prepare(`
-      INSERT OR REPLACE INTO obligations (
+      INSERT INTO obligations (
         id, doc_id, section_id, para_id, obligation_key, modality, subject_role,
         requirement_summary, parameters_json, applies_to, effective_from, deadline, repealed_on, quoted_span, is_verified, provenance
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 'official')
+      ON CONFLICT(id) DO UPDATE SET
+        doc_id = excluded.doc_id,
+        section_id = excluded.section_id,
+        para_id = excluded.para_id,
+        obligation_key = excluded.obligation_key,
+        modality = excluded.modality,
+        subject_role = excluded.subject_role,
+        requirement_summary = excluded.requirement_summary,
+        parameters_json = excluded.parameters_json,
+        applies_to = excluded.applies_to,
+        effective_from = excluded.effective_from,
+        deadline = excluded.deadline,
+        repealed_on = excluded.repealed_on,
+        quoted_span = excluded.quoted_span,
+        is_verified = excluded.is_verified,
+        provenance = excluded.provenance
     `).run(
       oblId,
       para.doc_id,

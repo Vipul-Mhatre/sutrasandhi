@@ -1,0 +1,51 @@
+[
+  {
+    "id": "own-priya",
+    "name": "Priya Sharma",
+    "role_title": "Chief Risk Officer",
+    "email": "priya.sharma@demobank.synthetic",
+    "department": "Enterprise Risk Management",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "own-rohan",
+    "name": "Rohan Verma",
+    "role_title": "Head of Credit Risk & ECL Modeling",
+    "email": "rohan.verma@demobank.synthetic",
+    "department": "Credit Risk Analytics",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "own-ananya",
+    "name": "Ananya Iyer",
+    "role_title": "Head of Retail Lending Operations",
+    "email": "ananya.iyer@demobank.synthetic",
+    "department": "Retail Assets Division",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "own-vikram",
+    "name": "Vikramaditya Rao",
+    "role_title": "Head of Wholesale & MSME Credit",
+    "email": "vikram.rao@demobank.synthetic",
+    "department": "Commercial Credit Division",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "own-meera",
+    "name": "Meera Nair",
+    "role_title": "Head of Regulatory Compliance",
+    "email": "meera.nair@demobank.synthetic",
+    "department": "Compliance & Legal Affairs",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "own-siddharth",
+    "name": "Siddharth Gupta",
+    "role_title": "Chief Technology Officer / IT Systems",
+    "email": "siddharth.gupta@demobank.synthetic",
+    "department": "Information Technology & Architecture",
+    "provenance": "synthetic"
+  }
+]
+

@@ -1,0 +1,59 @@
+[
+  {
+    "key": "REG-01",
+    "projectKey": "REG",
+    "issueType": "Story",
+    "summary": "[Regulatory ECL-2026] Develop Three-Stage ECL Staging & SICR 30 DPD Model Engine",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_ECL_STAGING_CALC\n**Impact Layer:** SYSTEM\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2026-12-31.\n\n### Acceptance Criteria:\n1. Implement 30 DPD rebuttable presumption rule across retail and MSME loan accounts\n2. Calibrate 12-month PD curves on historical mortgage portfolio\n3. Build discounted cash flow shortfall engine for Stage 2 and Stage 3 lifetime loss measurement",
+    "assigneeRole": "Head of Credit Risk & ECL Modeling",
+    "assigneeEmail": "rohan.verma@demobank.synthetic",
+    "priority": "High",
+    "dueDate": "2026-12-31",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "system"
+    ],
+    "acceptanceCriteria": [
+      "Implement 30 DPD rebuttable presumption rule across retail and MSME loan accounts",
+      "Calibrate 12-month PD curves on historical mortgage portfolio",
+      "Build discounted cash flow shortfall engine for Stage 2 and Stage 3 lifetime loss measurement"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_ECL_STAGING_CALC",
+      "layer": "system"
+    },
+    "createdAt": "2026-10-30T02:26:03.574Z",
+    "status": "created_in_sandbox"
+  },
+  {
+    "key": "REG-99",
+    "projectKey": "REG",
+    "issueType": "Task",
+    "summary": "[Regulatory ECL-2026] Model Governance Review",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_TEST\n**Impact Layer:** POLICY\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2027-04-01.\n\n### Acceptance Criteria:\n1. Audit sign-off\n2. Board approval",
+    "assigneeRole": "Chief Risk Officer",
+    "assigneeEmail": "cro@bank.synthetic",
+    "priority": "High",
+    "dueDate": "2027-04-01",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "policy"
+    ],
+    "acceptanceCriteria": [
+      "Audit sign-off",
+      "Board approval"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_TEST",
+      "layer": "policy"
+    },
+    "createdAt": "2026-10-30T02:26:03.573Z",
+    "status": "created_in_sandbox"
+  }
+]

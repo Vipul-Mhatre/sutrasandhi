@@ -77,6 +77,14 @@ export class DirectedAcyclicGraph {
   }
 
   /**
+   * Returns direct immediate parents of `nodeId`
+   */
+  directParents(nodeId: string): string[] {
+    if (!this.graph.hasNode(nodeId)) return [];
+    return this.graph.inNeighbors(nodeId);
+  }
+
+  /**
    * Returns all ancestors (nodes that can reach `nodeId`)
    */
   ancestors(nodeId: string): string[] {
