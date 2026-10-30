@@ -4,7 +4,7 @@ async function main() {
   const isCheck = process.argv.includes("--check");
   console.log(`[ingest] Starting RBI corpus ingestion (mode: ${isCheck ? "CHECK-ONLY" : "INGEST & INDEX"})...`);
 
-  const result = runIngestion({ checkOnly: isCheck });
+  const result = await runIngestion({ checkOnly: isCheck });
 
   console.log("-------------------------------------------------------------------");
   console.log(`[ingest] Snapshot created: ${result.snapshotId}`);

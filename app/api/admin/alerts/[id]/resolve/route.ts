@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 import { appendAuditEntry } from "@/src/server/audit/chain";
 
 export async function POST(
@@ -10,10 +10,14 @@ export async function POST(
   const body = await request.json();
   const { action, approvedBy = "Dr. S. Ramanathan", role = "Chief Compliance Officer" } = body;
 
-  const db = getDb();
-  const alert = db.prepare("SELECT * FROM pipeline_alerts WHERE id = ?").get(id) as any;
+  const supabase = getSupabase();
+  const { data: alert, error } = await supabase
+    .from("pipeline_alerts")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
 
-  if (!alert) {
+  if (error || !alert) {
     return NextResponse.json({ error: "Alert not found" }, { status: 404 });
   }
 
@@ -21,13 +25,16 @@ export async function POST(
 
   if (action === "auto_fix") {
     // Low-Priority Auto-Fix
-    db.prepare(`
-      UPDATE pipeline_alerts
-      SET status = 'auto_resolved', approved_by = 'Agent Auto-Fix (NFKC Normalization)', approved_at = ?
-      WHERE id = ?
-    `).run(timestamp, id);
+    await supabase
+      .from("pipeline_alerts")
+      .update({
+        status: "auto_resolved",
+        approved_by: "Agent Auto-Fix (NFKC Normalization)",
+        approved_at: timestamp,
+      })
+      .eq("id", id);
 
-    appendAuditEntry({
+    await appendAuditEntry({
       actorName: "Agent Auto-Fix Daemon",
       actorRole: "Automated Verifier",
       action: "ALERT_AUTO_RESOLVED",
@@ -46,13 +53,16 @@ export async function POST(
   } else if (action === "hitl_approve") {
     // High-Priority Human-in-the-Loop Sign-off
     const signature = `${approvedBy} (${role})`;
-    db.prepare(`
-      UPDATE pipeline_alerts
-      SET status = 'hitl_approved', approved_by = ?, approved_at = ?
-      WHERE id = ?
-    `).run(signature, timestamp, id);
+    await supabase
+      .from("pipeline_alerts")
+      .update({
+        status: "hitl_approved",
+        approved_by: signature,
+        approved_at: timestamp,
+      })
+      .eq("id", id);
 
-    appendAuditEntry({
+    await appendAuditEntry({
       actorName: approvedBy,
       actorRole: role,
       action: "ALERT_HITL_APPROVED",
@@ -77,4 +87,3 @@ export async function POST(
 
   return NextResponse.json({ error: "Invalid action" }, { status: 400 });
 }
-

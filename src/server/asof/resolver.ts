@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 
 export type AsOfStatus =
   | "not_yet_effective"
@@ -21,20 +21,18 @@ export interface StatusEvaluation {
   reason: string;
 }
 
-export function statusOn(docId: string, asOfDate: string): StatusEvaluation {
-  const db = getDb();
-
-  const doc = db.prepare(`
-    SELECT id, title, rbi_ref, issued_date, effective_date
-    FROM reg_documents
-    WHERE id = ? OR key = ?
-  `).get(docId, docId) as any;
-
-  if (!doc) {
-    throw new Error(`Regulatory document not found: ${docId}`);
-  }
-
-  // 1. Check if effective date is resolved
+export function evaluateStatusInMemory(
+  doc: { id: string; effective_date?: string | null },
+  incomingRelations: Array<{
+    id: string;
+    rel_type: string;
+    src_doc_id: string;
+    effective_date?: string | null;
+    doc_effective_date?: string | null;
+    evidence_span?: string;
+  }>,
+  asOfDate: string
+): StatusEvaluation {
   if (!doc.effective_date) {
     return {
       docId: doc.id,
@@ -45,7 +43,6 @@ export function statusOn(docId: string, asOfDate: string): StatusEvaluation {
     };
   }
 
-  // 2. Check if asOfDate is before effective date
   if (asOfDate < doc.effective_date) {
     return {
       docId: doc.id,
@@ -56,18 +53,8 @@ export function statusOn(docId: string, asOfDate: string): StatusEvaluation {
     };
   }
 
-  // 3. Check if repealed or replaced by another instrument that is effective on or before asOfDate
-  const incomingRelations = db.prepare(`
-    SELECT r.id, r.rel_type, r.src_doc_id, r.effective_date as rel_effective_date, r.evidence_span,
-           d.effective_date as doc_effective_date
-    FROM reg_relations r
-    LEFT JOIN reg_documents d ON r.src_doc_id = d.id
-    WHERE r.target_doc_id = ? AND r.rel_type IN ('repeals', 'replaces')
-    AND r.status IN ('verified', 'confirmed')
-  `).all(doc.id) as any[];
-
   for (const rel of incomingRelations) {
-    const activeDate = rel.rel_effective_date || rel.doc_effective_date;
+    const activeDate = rel.effective_date || rel.doc_effective_date;
     if (activeDate && asOfDate >= activeDate) {
       if (rel.rel_type === "repeals") {
         return {
@@ -101,7 +88,6 @@ export function statusOn(docId: string, asOfDate: string): StatusEvaluation {
     }
   }
 
-  // 4. In force
   return {
     docId: doc.id,
     asOfDate,
@@ -111,3 +97,34 @@ export function statusOn(docId: string, asOfDate: string): StatusEvaluation {
   };
 }
 
+export async function statusOn(docId: string, asOfDate: string): Promise<StatusEvaluation> {
+  const supabase = getSupabase();
+
+  const { data: doc, error: docErr } = await supabase
+    .from("reg_documents")
+    .select("id, title, rbi_ref, issued_date, effective_date")
+    .or(`id.eq.${docId},key.eq.${docId}`)
+    .maybeSingle();
+
+  if (docErr || !doc) {
+    throw new Error(`Regulatory document not found: ${docId}`);
+  }
+
+  const { data: incomingRelations } = await supabase
+    .from("reg_relations")
+    .select("id, rel_type, src_doc_id, effective_date, evidence_span, reg_documents!src_doc_id(effective_date)")
+    .eq("target_doc_id", doc.id)
+    .in("rel_type", ["repeals", "replaces"])
+    .in("status", ["verified", "confirmed"]);
+
+  const formattedRelations = (incomingRelations || []).map((r: any) => ({
+    id: r.id,
+    rel_type: r.rel_type,
+    src_doc_id: r.src_doc_id,
+    effective_date: r.effective_date,
+    doc_effective_date: r.reg_documents?.effective_date,
+    evidence_span: r.evidence_span,
+  }));
+
+  return evaluateStatusInMemory(doc, formattedRelations, asOfDate);
+}

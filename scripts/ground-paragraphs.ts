@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { getDb } from "../src/server/db/connection";
+import { getSupabase } from "../src/server/db/supabase";
 import { normalizeText } from "../src/server/verify/citation";
 import { appendAuditEntry } from "../src/server/audit/chain";
 
@@ -16,13 +16,10 @@ interface GroundingItem {
 
 /**
  * Grounds synthetic corpus paragraphs against genuine RBI PDF text.
- * A paragraph counts as grounded when its normalized text appears verbatim
- * in the extracted real-PDF text for the same manifest key.
- * With no PDFs fetchable (RBI CDN bot-wall), counts are honestly 0.
  */
-export function groundParagraphs(): { items: GroundingItem[]; outputPath: string } {
+export async function groundParagraphs(): Promise<{ items: GroundingItem[]; outputPath: string }> {
   const root = process.cwd();
-  const db = getDb();
+  const supabase = getSupabase();
 
   const pagesPath = path.join(root, "data", "eval", "pdf-pages.json");
   const pagesData = fs.existsSync(pagesPath)
@@ -40,17 +37,26 @@ export function groundParagraphs(): { items: GroundingItem[]; outputPath: string
   const auditByKey = new Map(audit.items.map((i) => [i.key, i]));
 
   // Refresh rbi_pdf_pages from extracted JSON (idempotent)
-  db.prepare("DELETE FROM rbi_pdf_pages").run();
-  const insertStmt = db.prepare(`
-    INSERT INTO rbi_pdf_pages (doc_key, page_no, char_count, text, pdf_sha256, pdf_url, extracted_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
+  await supabase.from("rbi_pdf_pages").delete().neq("id", 0);
   const now = new Date().toISOString();
+  const pagesToInsert: any[] = [];
   for (const d of pagesData.docs) {
     const url = auditByKey.get(d.key)?.actualPdfUrl || "";
     for (const p of d.pages) {
-      insertStmt.run(d.key, p.page, p.text.length, p.text, d.pdfSha256, url, now);
+      pagesToInsert.push({
+        doc_key: d.key,
+        page_no: p.page,
+        char_count: p.text.length,
+        text: p.text,
+        pdf_sha256: d.pdfSha256,
+        pdf_url: url,
+        extracted_at: now,
+      });
     }
+  }
+
+  if (pagesToInsert.length > 0) {
+    await supabase.from("rbi_pdf_pages").insert(pagesToInsert);
   }
 
   const pdfTextByKey = new Map(
@@ -60,15 +66,17 @@ export function groundParagraphs(): { items: GroundingItem[]; outputPath: string
     ])
   );
 
-  const paras = db.prepare("SELECT id, doc_id, text FROM reg_paragraphs").all() as any[];
+  const { data: parasData } = await supabase.from("reg_paragraphs").select("id, doc_id, text");
+  const paras = parasData || [];
   const byDoc = new Map<string, string[]>();
   for (const p of paras) {
     if (!byDoc.has(p.doc_id)) byDoc.set(p.doc_id, []);
     byDoc.get(p.doc_id)!.push(p.text);
   }
 
-  const docs = db.prepare("SELECT id FROM reg_documents").all() as any[];
-  const items: GroundingItem[] = docs.map((d) => {
+  const { data: docsData } = await supabase.from("reg_documents").select("id");
+  const docs = docsData || [];
+  const items: GroundingItem[] = docs.map((d: any) => {
     const texts = byDoc.get(d.id) || [];
     const pdfText = pdfTextByKey.get(d.id) || "";
     const realPdfAvailable = pdfText.length > 0;
@@ -94,7 +102,7 @@ export function groundParagraphs(): { items: GroundingItem[]; outputPath: string
   });
 
   const outDir = path.join(root, "data", "eval");
-  fs.mkdirSync(outDir, { recursive: true });
+  if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
   const outputPath = path.join(outDir, "pdf-grounding.json");
   fs.writeFileSync(
     outputPath,
@@ -103,7 +111,7 @@ export function groundParagraphs(): { items: GroundingItem[]; outputPath: string
   );
 
   try {
-    appendAuditEntry({
+    await appendAuditEntry({
       actorName: "PDF Grounding Engine (Source Verification)",
       actorRole: "Pipeline Worker",
       action: "PDF_GROUNDING_COMPUTED",
@@ -120,7 +128,7 @@ export function groundParagraphs(): { items: GroundingItem[]; outputPath: string
 }
 
 async function main() {
-  const { items, outputPath } = groundParagraphs();
+  const { items, outputPath } = await groundParagraphs();
   console.log(`[pdf:ground] -> ${outputPath}`);
   for (const i of items) {
     console.log(` - ${i.key}: ${i.groundedInRealPdf}/${i.paragraphs} grounded (${i.groundingPct}%)`);

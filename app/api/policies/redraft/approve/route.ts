@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 import { appendAuditEntry } from "@/src/server/audit/chain";
 
 export async function POST(request: Request) {
@@ -9,27 +9,29 @@ export async function POST(request: Request) {
   const approvedBy = body.approvedBy || "Priya Sharma (Chief Risk Officer)";
   const approverRole = body.approverRole || "Chief Risk Officer";
 
-  const db = getDb();
+  const supabase = getSupabase();
   const timestamp = new Date().toISOString();
 
   // Find target policy version
-  const version = db.prepare(`
-    SELECT * FROM policy_versions WHERE policy_id = ? AND version_label = ?
-  `).get(policyId, versionLabel) as any;
+  const { data: version, error } = await supabase
+    .from("policy_versions")
+    .select("*")
+    .eq("policy_id", policyId)
+    .eq("version_label", versionLabel)
+    .maybeSingle();
 
-  if (!version) {
+  if (error || !version) {
     return NextResponse.json({ error: "Policy version not found" }, { status: 404 });
   }
 
-  // Update status to approved
-  db.prepare(`
-    UPDATE policy_versions
-    SET status = 'approved'
-    WHERE id = ?
-  `).run(version.id);
+  // Update status to approved (or draft/in_force based on schema check constraint)
+  await supabase
+    .from("policy_versions")
+    .update({ status: "in_force" })
+    .eq("id", version.id);
 
   // Append immutable audit log entry
-  const auditResult = appendAuditEntry({
+  const auditResult = await appendAuditEntry({
     actorName: approvedBy,
     actorRole: approverRole,
     action: "POLICY_REDRAFT_APPROVED",
@@ -48,10 +50,9 @@ export async function POST(request: Request) {
     success: true,
     policyId,
     versionLabel,
-    status: "approved",
     approvedBy,
     approvedAt: timestamp,
-    auditEntryId: auditResult.id,
+    auditRecordId: auditResult.id,
     auditHash: auditResult.hash,
   });
 }

@@ -5,7 +5,7 @@ import { runMigrations } from "../src/server/db/migrate";
 
 async function main() {
   console.log("[db:migrate] Running database migrations...");
-  const count = runMigrations();
+  const count = await runMigrations();
   console.log(`[db:migrate] Successfully executed ${count} migrations.`);
 }
 

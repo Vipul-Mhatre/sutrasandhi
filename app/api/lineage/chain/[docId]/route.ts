@@ -8,10 +8,9 @@ export async function GET(
   const { docId } = await params;
 
   try {
-    const chain = resolveChain(docId);
+    const chain = await resolveChain(docId);
     return NextResponse.json({ chain });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 404 });
   }
 }
-

@@ -49,7 +49,7 @@ const ROLES: UserRole[] = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { role, setRole, snapshotId } = useApp();
+  const { role, setRole, snapshotId, institutionName } = useApp();
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
 
   return (
@@ -130,12 +130,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Permanent Regulatory Disclaimer Banner */}
+        {/* Regulatory Governance Banner */}
         <div className="bg-[#FFFBEB] border-b border-[#FDE68A] px-4 py-1.5 text-xs text-[#92400E] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#B45309] animate-pulse" />
             <span className="font-medium">
-              Synthetic organization. Not a real bank&apos;s records. Regulatory text sourced from official RBI documents.
+              Connected to Supabase. Regulatory text grounded in official Reserve Bank of India documents.
             </span>
           </div>
           <span className="font-mono text-[11px] text-[#B45309] font-medium hidden sm:inline">
@@ -149,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 text-xs">
             <span className="text-[#5C5C66]">Institutional Point of View:</span>
             <span className="font-semibold text-[#1B1B1F] bg-[#F1EFEA] px-2 py-0.5 rounded font-mono">
-              Demo Bank (synthetic)
+              {institutionName || "Demo Bank (synthetic)"}
             </span>
           </div>
 

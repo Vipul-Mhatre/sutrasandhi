@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 import { createSnapshot } from "../db/snapshot";
 import { TfIdfIndex } from "./tfidf";
 import { verifySpan } from "../verify/citation";
@@ -26,11 +26,11 @@ export interface IngestionRunResult {
   reports: ParseQualityReport[];
 }
 
-export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRunResult {
-  const db = getDb();
+export async function runIngestion(options: { checkOnly?: boolean } = {}): Promise<IngestionRunResult> {
+  const supabase = getSupabase();
 
-  // 1. Pre-ingest stable SQLite snapshot
-  const snapshot = createSnapshot("pre-ingest", "ingestion_daemon");
+  // 1. Pre-ingest snapshot
+  const snapshot = await createSnapshot("pre-ingest", "ingestion_daemon");
 
   const manifestPath = path.resolve(process.cwd(), "data", "corpus", "manifest.json");
   if (!fs.existsSync(manifestPath)) {
@@ -46,23 +46,18 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
       key: "IRAC_ECL_FRAMEWORK",
       title: "Commercial Bank Income Recognition, Asset Classification & Provisioning (IRAC & ECL)",
       description: "Master Direction regulatory pillar governing credit staging, loss allowances, and income recognition.",
+      provenance: "official",
     },
     {
       id: "pil-stressed-assets",
       key: "STRESSED_ASSETS_FRAMEWORK",
       title: "Prudential Framework for Resolution of Stressed Assets",
       description: "Master Direction regulatory pillar governing restructuring, inter-creditor agreements, and resolution plans.",
+      provenance: "official",
     },
   ];
 
-  const pillarStmt = db.prepare(`
-    INSERT OR REPLACE INTO reg_pillars (id, key, title, description, provenance)
-    VALUES (?, ?, ?, ?, 'official')
-  `);
-
-  for (const p of pillars) {
-    pillarStmt.run(p.id, p.key, p.title, p.description);
-  }
+  await supabase.from("reg_pillars").upsert(pillars, { onConflict: "id" });
 
   const reports: ParseQualityReport[] = [];
   let totalSections = 0;
@@ -70,21 +65,23 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
 
   const tfidf = new TfIdfIndex();
 
+  const sectionsToUpsert: any[] = [];
+  const parasToUpsert: any[] = [];
+
   // 3. Process each document in manifest
   for (const docEntry of manifest) {
     const rawFilePath = path.resolve(process.cwd(), docEntry.local_file);
     if (!fs.existsSync(rawFilePath)) {
-      // Raise alert for missing PDF/file
-      db.prepare(`
-        INSERT INTO pipeline_alerts (id, step_number, severity, title, what_can_be_done, plan_text, checklist_json, status)
-        VALUES (?, 1, 'high_hitl', ?, ?, ?, ?, 'open')
-      `).run(
-        `alt_missing_${docEntry.key}`,
-        `Official RBI document raw file missing: ${docEntry.title}`,
-        `Acquire official RBI PDF from ${docEntry.source_url} and drop into data/raw/.`,
-        "Check local disk storage; verify URL accessibility on host network.",
-        JSON.stringify([{ id: "c1", label: `Download ${docEntry.rbi_ref} PDF to data/raw/`, checked: false }])
-      );
+      await supabase.from("pipeline_alerts").upsert({
+        id: `alt_missing_${docEntry.key}`,
+        step_number: 1,
+        severity: "high_hitl",
+        title: `Official RBI document raw file missing: ${docEntry.title}`,
+        what_can_be_done: `Acquire official RBI PDF from ${docEntry.source_url} and drop into data/raw/.`,
+        plan_text: "Check local disk storage; verify URL accessibility on host network.",
+        checklist_json: [{ id: "c1", label: `Download ${docEntry.rbi_ref} PDF to data/raw/`, checked: false }],
+        status: "open",
+      }, { onConflict: "id" });
       continue;
     }
 
@@ -92,67 +89,45 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
     const docId = docEntry.key;
     const pillarId = docEntry.pillar_key === "IRAC_ECL_FRAMEWORK" ? "pil-irac-ecl" : "pil-stressed-assets";
 
-    // Compute actual sha256 of the raw file and verify against manifest.
-    // Manifest now stores the real local-file hash (see scripts/audit-source.ts).
-    // source_verified=false means the RBI source_url does not match the claimed
-    // title, so provenance is recorded honestly as synthetic-demo.
     const fileBuffer = fs.readFileSync(rawFilePath);
     const actualSha256 = crypto.createHash("sha256").update(fileBuffer).digest("hex");
 
     if (docEntry.sha256 && docEntry.sha256 !== actualSha256) {
-      db.prepare(`
-        INSERT INTO pipeline_alerts (id, step_number, severity, title, what_can_be_done, plan_text, checklist_json, status)
-        VALUES (?, 1, 'high_hitl', ?, ?, ?, ?, 'open')
-      `).run(
-        `alt_hash_mismatch_${docId}_${Date.now().toString(36)}`,
-        `Local file hash mismatch for ${docEntry.title}`,
-        `File ${docEntry.local_file} sha ${actualSha256.slice(0, 12)}... does not match manifest ${String(docEntry.sha256).slice(0, 12)}....`,
-        "Re-run scripts/audit-source.ts and update data/corpus/manifest.json, or restore the golden snapshot.",
-        JSON.stringify([
+      await supabase.from("pipeline_alerts").upsert({
+        id: `alt_hash_mismatch_${docId}_${Date.now().toString(36)}`,
+        step_number: 1,
+        severity: "high_hitl",
+        title: `Local file hash mismatch for ${docEntry.title}`,
+        what_can_be_done: `File ${docEntry.local_file} sha ${actualSha256.slice(0, 12)}... does not match manifest ${String(docEntry.sha256).slice(0, 12)}....`,
+        plan_text: "Re-run scripts/audit-source.ts and update data/corpus/manifest.json, or restore the golden snapshot.",
+        checklist_json: [
           { id: "c1", label: "Verify local file was not hand-edited", checked: false },
           { id: "c2", label: "Re-run audit-source and update manifest sha", checked: false },
-        ])
-      );
+        ],
+        status: "open",
+      }, { onConflict: "id" });
       throw new Error(`Hash mismatch for ${docId}: local file does not match manifest sha256.`);
     }
 
     const provenance = docEntry.source_verified === true ? "official" : "synthetic-demo";
 
     if (!options.checkOnly) {
-      // Insert document
-      db.prepare(`
-        INSERT INTO reg_documents (id, pillar_id, key, version_label, title, rbi_ref, kind, issued_date, effective_date, source_url, local_path, sha256, parse_quality_json, provenance)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          pillar_id = excluded.pillar_id,
-          key = excluded.key,
-          version_label = excluded.version_label,
-          title = excluded.title,
-          rbi_ref = excluded.rbi_ref,
-          kind = excluded.kind,
-          issued_date = excluded.issued_date,
-          effective_date = excluded.effective_date,
-          source_url = excluded.source_url,
-          local_path = excluded.local_path,
-          sha256 = excluded.sha256,
-          parse_quality_json = excluded.parse_quality_json,
-          provenance = excluded.provenance
-      `).run(
-        docId,
-        pillarId,
-        docEntry.key,
-        docEntry.version_label,
-        docEntry.title,
-        docEntry.rbi_ref,
-        docEntry.kind,
-        docEntry.issued_date,
-        docEntry.effective_date,
-        docEntry.source_url,
-        docEntry.local_file,
-        actualSha256,
-        JSON.stringify({ paragraphsCount: 0 }),
-        provenance
-      );
+      await supabase.from("reg_documents").upsert({
+        id: docId,
+        pillar_id: pillarId,
+        key: docEntry.key,
+        version_label: docEntry.version_label,
+        title: docEntry.title,
+        rbi_ref: docEntry.rbi_ref,
+        kind: docEntry.kind,
+        issued_date: docEntry.issued_date,
+        effective_date: docEntry.effective_date,
+        source_url: docEntry.source_url,
+        local_path: docEntry.local_file,
+        sha256: actualSha256,
+        parse_quality_json: { paragraphsCount: 0 },
+        provenance,
+      }, { onConflict: "id" });
     }
 
     let docParaCount = 0;
@@ -166,30 +141,26 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
       const chapId = `${docId}-${chap.ref_path.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
 
       if (!options.checkOnly) {
-        db.prepare(`
-          INSERT INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_status, provenance)
-          VALUES (?, ?, NULL, 'cp1', ?, ?, ?, 'verified', ?)
-          ON CONFLICT(id) DO UPDATE SET
-            doc_id = excluded.doc_id,
-            parent_section_id = excluded.parent_section_id,
-            level = excluded.level,
-            ref_path = excluded.ref_path,
-            heading = excluded.heading,
-            summary_text = excluded.summary_text,
-            summary_status = excluded.summary_status,
-            provenance = excluded.provenance
-        `).run(chapId, docId, chap.ref_path, chap.heading, chap.heading, provenance);
+        sectionsToUpsert.push({
+          id: chapId,
+          doc_id: docId,
+          parent_section_id: null,
+          level: "cp1",
+          ref_path: chap.ref_path,
+          heading: chap.heading,
+          summary_text: chap.heading,
+          summary_status: "verified",
+          provenance,
+        });
       }
 
       for (const sec of chap.sections || []) {
         docSectionCount++;
         const secId = `${docId}-${sec.ref_path.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
 
-        // Extract section text for TF-IDF
         const sectionAllText = (sec.paragraphs || []).map((p: any) => p.text).join(" ");
         const tfidfTerms = tfidf.addDocument(secId, sec.ref_path, sec.heading, sectionAllText);
 
-        // Verify summary quote span if provided
         let summaryStatus = "verified";
         let summaryEvidenceSpan = "";
         if (sec.paragraphs && sec.paragraphs.length > 0) {
@@ -201,32 +172,19 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
         }
 
         if (!options.checkOnly) {
-          db.prepare(`
-            INSERT INTO reg_sections (id, doc_id, parent_section_id, level, ref_path, heading, summary_text, summary_evidence_span, summary_status, tfidf_terms_json, provenance)
-            VALUES (?, ?, ?, 'cp2', ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-              doc_id = excluded.doc_id,
-              parent_section_id = excluded.parent_section_id,
-              level = excluded.level,
-              ref_path = excluded.ref_path,
-              heading = excluded.heading,
-              summary_text = excluded.summary_text,
-              summary_evidence_span = excluded.summary_evidence_span,
-              summary_status = excluded.summary_status,
-              tfidf_terms_json = excluded.tfidf_terms_json,
-              provenance = excluded.provenance
-          `).run(
-            secId,
-            docId,
-            chapId,
-            sec.ref_path,
-            sec.heading,
-            sec.summary || sec.heading,
-            summaryEvidenceSpan,
-            summaryStatus,
-            JSON.stringify(tfidfTerms),
-            provenance
-          );
+          sectionsToUpsert.push({
+            id: secId,
+            doc_id: docId,
+            parent_section_id: chapId,
+            level: "cp2",
+            ref_path: sec.ref_path,
+            heading: sec.heading,
+            summary_text: sec.summary || sec.heading,
+            summary_evidence_span: summaryEvidenceSpan,
+            summary_status: summaryStatus,
+            tfidf_terms_json: tfidfTerms,
+            provenance,
+          });
         }
 
         // Process paragraphs
@@ -238,26 +196,23 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
           charOffset = end + 1;
 
           if (!options.checkOnly) {
-            db.prepare(`
-              INSERT INTO reg_paragraphs (id, doc_id, section_id, ref_path, text, page, char_start, char_end, is_table, provenance)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
-              ON CONFLICT(id) DO UPDATE SET
-                doc_id = excluded.doc_id,
-                section_id = excluded.section_id,
-                ref_path = excluded.ref_path,
-                text = excluded.text,
-                page = excluded.page,
-                char_start = excluded.char_start,
-                char_end = excluded.char_end,
-                is_table = excluded.is_table,
-                provenance = excluded.provenance
-            `).run(paraId, docId, secId, p.ref_path, p.text, p.page || 1, start, end, provenance);
+            parasToUpsert.push({
+              id: paraId,
+              doc_id: docId,
+              section_id: secId,
+              ref_path: p.ref_path,
+              text: p.text,
+              page: p.page || 1,
+              char_start: start,
+              char_end: end,
+              is_table: false,
+              provenance,
+            });
           }
         }
       }
     }
 
-    // Update parse quality report on doc
     const qualityReport: ParseQualityReport = {
       documentKey: docEntry.key,
       rbiRef: docEntry.rbi_ref,
@@ -270,11 +225,10 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
     };
 
     if (!options.checkOnly) {
-      db.prepare(`
-        UPDATE reg_documents
-        SET parse_quality_json = ?
-        WHERE id = ?
-      `).run(JSON.stringify(qualityReport), docId);
+      await supabase
+        .from("reg_documents")
+        .update({ parse_quality_json: qualityReport })
+        .eq("id", docId);
     }
 
     reports.push(qualityReport);
@@ -282,9 +236,15 @@ export function runIngestion(options: { checkOnly?: boolean } = {}): IngestionRu
     totalParagraphs += docParaCount;
   }
 
-  // 4. Log to Audit Chain
   if (!options.checkOnly) {
-    appendAuditEntry({
+    if (sectionsToUpsert.length > 0) {
+      await supabase.from("reg_sections").upsert(sectionsToUpsert, { onConflict: "id" });
+    }
+    if (parasToUpsert.length > 0) {
+      await supabase.from("reg_paragraphs").upsert(parasToUpsert, { onConflict: "id" });
+    }
+
+    await appendAuditEntry({
       actorName: "Watcher Agent (Deterministic Ingest)",
       actorRole: "Pipeline Worker",
       action: "CORPUS_INGEST_COMPLETE",

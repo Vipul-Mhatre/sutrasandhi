@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { TfIdfIndex } from "../src/server/pipeline/tfidf";
 import { runIngestion } from "../src/server/pipeline/ingest";
-import { getDb } from "../src/server/db/connection";
+import { getSupabase } from "../src/server/db/supabase";
 
 describe("Step 3 Ingestion & TF-IDF Indexing Tests", () => {
   it("builds a TF-IDF index and retrieves relevant sections with cosine similarity", () => {
@@ -18,25 +18,25 @@ describe("Step 3 Ingestion & TF-IDF Indexing Tests", () => {
     expect(provResults[0].id).toBe("sec-2");
   });
 
-  it("ingests the full RBI corpus into P1 -> cp1 -> cp2 hierarchy idempotently", () => {
-    const result1 = runIngestion();
+  it("ingests the full RBI corpus into P1 -> cp1 -> cp2 hierarchy idempotently", async () => {
+    const result1 = await runIngestion();
     expect(result1.documentsProcessed).toBe(7);
     expect(result1.sectionsIndexed).toBeGreaterThanOrEqual(10);
     expect(result1.paragraphsIngested).toBeGreaterThanOrEqual(30);
 
-    const db = getDb();
-    const docCount = db.prepare("SELECT COUNT(*) as count FROM reg_documents").get() as { count: number };
-    const sectionCount = db.prepare("SELECT COUNT(*) as count FROM reg_sections").get() as { count: number };
-    const paraCount = db.prepare("SELECT COUNT(*) as count FROM reg_paragraphs").get() as { count: number };
+    const supabase = getSupabase();
+    const { count: docCount } = await supabase.from("reg_documents").select("*", { count: "exact", head: true });
+    const { count: sectionCount } = await supabase.from("reg_sections").select("*", { count: "exact", head: true });
+    const { count: paraCount } = await supabase.from("reg_paragraphs").select("*", { count: "exact", head: true });
 
-    expect(docCount.count).toBeGreaterThanOrEqual(7);
-    expect(sectionCount.count).toBeGreaterThanOrEqual(10);
-    expect(paraCount.count).toBeGreaterThanOrEqual(30);
+    expect(docCount).toBeGreaterThanOrEqual(7);
+    expect(sectionCount).toBeGreaterThanOrEqual(10);
+    expect(paraCount).toBeGreaterThanOrEqual(30);
 
     // Re-running ingestion is idempotent
-    const result2 = runIngestion();
+    const result2 = await runIngestion();
     expect(result2.documentsProcessed).toBe(7);
-    const docCount2 = db.prepare("SELECT COUNT(*) as count FROM reg_documents").get() as { count: number };
-    expect(docCount2.count).toBe(docCount.count);
-  });
+    const { count: docCount2 } = await supabase.from("reg_documents").select("*", { count: "exact", head: true });
+    expect(docCount2).toBe(docCount);
+  }, 60000);
 });

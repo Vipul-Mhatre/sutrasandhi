@@ -14,7 +14,7 @@ export async function POST(
   const attachedBy = body.attachedBy || "Compliance Officer";
 
   try {
-    const result = attachEvidence(remediationId, {
+    const result = await attachEvidence(remediationId, {
       evidenceType,
       title,
       referenceUri,
@@ -25,4 +25,3 @@ export async function POST(
     return NextResponse.json({ error: err.message }, { status: 400 });
   }
 }
-

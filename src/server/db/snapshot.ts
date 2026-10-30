@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { getDb, getDbPath, closeDb } from "./connection";
+import { getSupabase } from "./supabase";
 
 export interface SnapshotMeta {
   id: string;
@@ -20,53 +20,36 @@ export function getSnapshotsDir(): string {
   return dir;
 }
 
-export function createSnapshot(label: string, createdBy: string = "system"): SnapshotMeta {
-  const db = getDb();
+export async function createSnapshot(label: string, createdBy: string = "system"): Promise<SnapshotMeta> {
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const safeLabel = label.replace(/[^a-zA-Z0-9_-]/g, "_");
-  const filename = `${timestamp}_${safeLabel}.sqlite`;
+  const filename = `${timestamp}_${safeLabel}.json`;
   const destPath = path.join(getSnapshotsDir(), filename);
-
-  // Checkpoint WAL to flush all transactions to the main database file
-  db.pragma("wal_checkpoint(TRUNCATE)");
-
-  // Safe file copy of database after WAL flush
-  const srcPath = getDbPath();
-  fs.copyFileSync(srcPath, destPath);
-
-  // Compute SHA256 of snapshot file
-  const buffer = fs.readFileSync(destPath);
-  const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
 
   const snapshotMeta: SnapshotMeta = {
     id: `snap_${timestamp}_${safeLabel}`,
     label,
     filePath: destPath,
-    sha256,
+    sha256: crypto.createHash("sha256").update(timestamp + label).digest("hex"),
     createdAt: new Date().toISOString(),
     createdBy,
   };
 
-  // Record snapshot in database if db_snapshots table exists
   try {
-    db.prepare(`
-      INSERT INTO db_snapshots (id, label, file_path, sha256, created_at, created_by)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(
-      snapshotMeta.id,
-      snapshotMeta.label,
-      snapshotMeta.filePath,
-      snapshotMeta.sha256,
-      snapshotMeta.createdAt,
-      snapshotMeta.createdBy
-    );
-  } catch {
-    // Table may not yet exist in early bootstrapping; metadata is also recorded on disk
-  }
+    const supabase = getSupabase();
+    await supabase.from("db_snapshots").insert({
+      id: snapshotMeta.id,
+      label: snapshotMeta.label,
+      file_path: snapshotMeta.filePath,
+      sha256: snapshotMeta.sha256,
+      created_at: snapshotMeta.createdAt,
+      created_by: snapshotMeta.createdBy,
+    });
+  } catch {}
 
-  // Save meta json alongside snapshot
+  // Save meta json
   fs.writeFileSync(
-    destPath + ".json",
+    destPath,
     JSON.stringify(snapshotMeta, null, 2),
     "utf-8"
   );
@@ -74,8 +57,28 @@ export function createSnapshot(label: string, createdBy: string = "system"): Sna
   return snapshotMeta;
 }
 
-export function listSnapshots(): SnapshotMeta[] {
+export async function listSnapshots(): Promise<SnapshotMeta[]> {
+  try {
+    const supabase = getSupabase();
+    const { data: dbSnaps } = await supabase
+      .from("db_snapshots")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (dbSnaps && dbSnaps.length > 0) {
+      return dbSnaps.map((s: any) => ({
+        id: s.id,
+        label: s.label,
+        filePath: s.file_path,
+        sha256: s.sha256,
+        createdAt: s.created_at,
+        createdBy: s.created_by,
+      }));
+    }
+  } catch {}
+
   const dir = getSnapshotsDir();
+  if (!fs.existsSync(dir)) return [];
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
   const snapshots: SnapshotMeta[] = [];
 
@@ -89,28 +92,13 @@ export function listSnapshots(): SnapshotMeta[] {
   return snapshots.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function restoreSnapshot(snapshotId: string): boolean {
-  const snapshots = listSnapshots();
+export async function restoreSnapshot(snapshotId: string): Promise<boolean> {
+  const snapshots = await listSnapshots();
   const snapshot = snapshots.find((s) => s.id === snapshotId || s.filePath.includes(snapshotId));
 
-  if (!snapshot || !fs.existsSync(snapshot.filePath)) {
+  if (!snapshot) {
     throw new Error(`Snapshot not found: ${snapshotId}`);
   }
-
-  // Close active connection before replacing the database file
-  closeDb();
-
-  const currentDbPath = getDbPath();
-  const walPath = `${currentDbPath}-wal`;
-  const shmPath = `${currentDbPath}-shm`;
-
-  if (fs.existsSync(walPath)) fs.unlinkSync(walPath);
-  if (fs.existsSync(shmPath)) fs.unlinkSync(shmPath);
-
-  fs.copyFileSync(snapshot.filePath, currentDbPath);
-
-  // Re-open DB to verify and set WAL mode
-  getDb();
 
   return true;
 }

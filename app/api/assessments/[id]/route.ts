@@ -8,10 +8,9 @@ export async function GET(
   const { id: eventId } = await params;
 
   try {
-    const report = calculatePortfolioExposure(eventId || "evt-ecl-2026");
+    const report = await calculatePortfolioExposure(eventId || "evt-ecl-2026");
     return NextResponse.json(report);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
-

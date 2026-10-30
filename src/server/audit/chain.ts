@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 
 export interface AuditEntryInput {
   actorName: string;
@@ -46,13 +46,19 @@ export function computeAuditHash(prevHash: string, entryPayload: Record<string, 
 
 export const GENESIS_HASH = "0".repeat(64);
 
-export function appendAuditEntry(input: AuditEntryInput): AuditRecord {
-  const db = getDb();
+export async function appendAuditEntry(input: AuditEntryInput): Promise<AuditRecord> {
+  const supabase = getSupabase();
   const timestamp = input.timestamp || new Date().toISOString();
 
   // Fetch the latest entry to get prev_hash
-  const latest = db.prepare("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1").get() as { hash: string } | undefined;
-  const prevHash = latest ? latest.hash : GENESIS_HASH;
+  const { data: latest } = await supabase
+    .from("audit_log")
+    .select("hash")
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const prevHash = latest?.hash || GENESIS_HASH;
 
   const payloadToHash = {
     actor_name: input.actorName,
@@ -66,34 +72,37 @@ export function appendAuditEntry(input: AuditEntryInput): AuditRecord {
 
   const hash = computeAuditHash(prevHash, payloadToHash);
 
-  const stmt = db.prepare(`
-    INSERT INTO audit_log (actor_name, actor_role, action, entity_type, entity_id, details_json, timestamp, prev_hash, hash)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+  const { data: inserted, error } = await supabase
+    .from("audit_log")
+    .insert({
+      actor_name: input.actorName,
+      actor_role: input.actorRole,
+      action: input.action,
+      entity_type: input.entityType,
+      entity_id: input.entityId,
+      details_json: input.details,
+      timestamp,
+      prev_hash: prevHash,
+      hash,
+    })
+    .select("*")
+    .single();
 
-  const info = stmt.run(
-    input.actorName,
-    input.actorRole,
-    input.action,
-    input.entityType,
-    input.entityId,
-    JSON.stringify(input.details),
-    timestamp,
-    prevHash,
-    hash
-  );
+  if (error) {
+    throw new Error(`Failed to append audit entry: ${error.message}`);
+  }
 
   return {
-    id: Number(info.lastInsertRowid),
-    actor_name: input.actorName,
-    actor_role: input.actorRole,
-    action: input.action,
-    entity_type: input.entityType,
-    entity_id: input.entityId,
-    details_json: JSON.stringify(input.details),
-    timestamp,
-    prev_hash: prevHash,
-    hash,
+    id: inserted.id,
+    actor_name: inserted.actor_name,
+    actor_role: inserted.actor_role,
+    action: inserted.action,
+    entity_type: inserted.entity_type,
+    entity_id: inserted.entity_id,
+    details_json: JSON.stringify(inserted.details_json),
+    timestamp: inserted.timestamp,
+    prev_hash: inserted.prev_hash,
+    hash: inserted.hash,
   };
 }
 
@@ -107,11 +116,18 @@ export interface VerificationResult {
   message: string;
 }
 
-export function verifyChain(): VerificationResult {
-  const db = getDb();
-  const rows = db.prepare("SELECT * FROM audit_log ORDER BY id ASC").all() as AuditRecord[];
+export async function verifyChain(): Promise<VerificationResult> {
+  const supabase = getSupabase();
+  const { data: rows, error } = await supabase
+    .from("audit_log")
+    .select("*")
+    .order("id", { ascending: true });
 
-  if (rows.length === 0) {
+  if (error) {
+    return { ok: false, totalRecords: 0, message: `Failed to fetch audit log: ${error.message}` };
+  }
+
+  if (!rows || rows.length === 0) {
     return { ok: true, totalRecords: 0, message: "Chain is empty (valid)." };
   }
 
@@ -134,7 +150,8 @@ export function verifyChain(): VerificationResult {
     }
 
     // Recompute current hash
-    const details = JSON.parse(row.details_json);
+    const details = typeof row.details_json === "string" ? JSON.parse(row.details_json) : row.details_json;
+    const normTimestamp = new Date(row.timestamp).toISOString();
     const payloadToHash = {
       actor_name: row.actor_name,
       actor_role: row.actor_role,
@@ -142,7 +159,7 @@ export function verifyChain(): VerificationResult {
       entity_type: row.entity_type,
       entity_id: row.entity_id,
       details,
-      timestamp: row.timestamp,
+      timestamp: normTimestamp,
     };
 
     const recomputed = computeAuditHash(row.prev_hash, payloadToHash);
@@ -167,4 +184,3 @@ export function verifyChain(): VerificationResult {
     message: `All ${rows.length} audit records verified with cryptographic integrity.`,
   };
 }
-

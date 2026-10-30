@@ -6,10 +6,9 @@ export async function GET(request: Request) {
   const policyId = searchParams.get("policyId") || "pol-credit-risk";
 
   try {
-    const report = generatePolicyRedraft(policyId);
+    const report = await generatePolicyRedraft(policyId);
     return NextResponse.json(report);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
-

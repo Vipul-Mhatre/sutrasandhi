@@ -10,10 +10,9 @@ export async function POST(
   const closedBy = body.closedBy || "Meera Nair (Head of Regulatory Compliance)";
 
   try {
-    const result = closeRemediationItem(remediationId, closedBy);
+    const result = await closeRemediationItem(remediationId, closedBy);
     return NextResponse.json(result);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 400 });
   }
 }
-

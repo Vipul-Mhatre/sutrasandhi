@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   try {
     if (mode === "patch") {
-      const patches = parseAndApplyPatches(targetDoc, baseDoc);
+      const patches = await parseAndApplyPatches(targetDoc, baseDoc);
       return NextResponse.json({
         mode: "patch",
         baseDocId: baseDoc,
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     }
 
     // Default: Replacement Compare (v1 vs v2)
-    const alignments = computeAlignments(baseDoc, targetDoc);
+    const alignments = await computeAlignments(baseDoc, targetDoc);
     return NextResponse.json({
       mode: "replacement",
       baseDocId: baseDoc,
@@ -33,4 +33,3 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
-

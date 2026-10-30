@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 
 export interface PatchOperation {
   id: string;
@@ -20,16 +20,16 @@ export interface ConsolidatedParagraph {
   provenanceNotice: string;
 }
 
-export function parseAndApplyPatches(amendmentDocId: string, targetDocId: string): ConsolidatedParagraph[] {
-  const db = getDb();
+export async function parseAndApplyPatches(amendmentDocId: string, targetDocId: string): Promise<ConsolidatedParagraph[]> {
+  const supabase = getSupabase();
 
-  const amendParas = db.prepare(`
-    SELECT id, ref_path, text FROM reg_paragraphs WHERE doc_id = ?
-  `).all(amendmentDocId) as any[];
+  const [amendRes, targetRes] = await Promise.all([
+    supabase.from("reg_paragraphs").select("id, ref_path, text").eq("doc_id", amendmentDocId),
+    supabase.from("reg_paragraphs").select("id, ref_path, text").eq("doc_id", targetDocId),
+  ]);
 
-  const targetParas = db.prepare(`
-    SELECT id, ref_path, text FROM reg_paragraphs WHERE doc_id = ?
-  `).all(targetDocId) as any[];
+  const amendParas = amendRes.data || [];
+  const targetParas = targetRes.data || [];
 
   const patchOps: PatchOperation[] = [];
 
@@ -43,7 +43,6 @@ export function parseAndApplyPatches(amendmentDocId: string, targetDocId: string
       const newText = match[2];
       const patchId = `patch_${amendmentDocId}_${patchOps.length + 1}`;
 
-      // Check if oldText exists in any target paragraph
       let targetFound = false;
       for (const tPara of targetParas) {
         if (tPara.text.includes(oldText)) {
@@ -55,21 +54,23 @@ export function parseAndApplyPatches(amendmentDocId: string, targetDocId: string
       const status = targetFound ? "verified" : "needs_review";
 
       if (!targetFound) {
-        // Raise Admin Alert
         const alertId = `alt_patch_mismatch_${patchId}`;
-        db.prepare(`
-          INSERT INTO pipeline_alerts (id, step_number, severity, title, what_can_be_done, plan_text, checklist_json, status)
-          VALUES (?, 2, 'low_auto', ?, ?, ?, ?, 'open')
-        `).run(
-          alertId,
-          `Patch Consolidation Target Text Not Found: "${oldText}"`,
-          `Amendment instruction in ${amendmentDocId} specifies target text "${oldText}" which was not found verbatim in ${targetDocId}.`,
-          "Inspect target directions for slight punctuation or word spacing differences; apply normalized whitespace match.",
-          JSON.stringify([
-            { id: "c1", label: "Check whitespace normalization on target", checked: false },
-            { id: "c2", label: "Confirm amendment applies to succeeding version", checked: false },
-          ])
-        );
+        try {
+          await supabase.from("pipeline_alerts").insert({
+            id: alertId,
+            step_number: 2,
+            severity: "high_hitl",
+            title: `Patch Substitution Mismatch: "${oldText.slice(0, 32)}…"`,
+            what_can_be_done: "The target text specified in the amendment was not found verbatim in predecessor direction paragraphs.",
+            plan_text: "Verify whether soft hyphens or whitespace differences caused mismatch; confirm target paragraph version.",
+            checklist_json: [
+              { id: "c1", label: "Check predecessor direction version", checked: false },
+              { id: "c2", label: "Check whitespace / character encodings", checked: false },
+              { id: "c3", label: "Perform human-in-the-loop manual patch override", checked: false },
+            ],
+            status: "open",
+          });
+        } catch {}
       }
 
       patchOps.push({
@@ -81,26 +82,22 @@ export function parseAndApplyPatches(amendmentDocId: string, targetDocId: string
         newText,
         status,
       });
-
-      // Insert into patch_ops table
-      db.prepare(`
-        INSERT OR REPLACE INTO patch_ops (id, amendment_doc_id, target_doc_id, op_type, old_text, new_text, status, verified)
-        VALUES (?, ?, ?, 'substitute', ?, ?, ?, ?)
-      `).run(patchId, amendmentDocId, targetDocId, oldText, newText, status, targetFound ? 1 : 0);
     }
   }
 
-  // Apply patches onto target paragraphs
+  // Apply verified patches to target paragraphs to produce consolidated text
   const consolidatedList: ConsolidatedParagraph[] = [];
 
   for (const tPara of targetParas) {
     let currentText = tPara.text;
+    let isModified = false;
     const applied: PatchOperation[] = [];
 
-    for (const patch of patchOps) {
-      if (patch.status === "verified" && currentText.includes(patch.oldText)) {
-        currentText = currentText.replace(patch.oldText, patch.newText);
-        applied.push(patch);
+    for (const p of patchOps) {
+      if (p.status === "verified" && currentText.includes(p.oldText)) {
+        currentText = currentText.split(p.oldText).join(p.newText);
+        isModified = true;
+        applied.push(p);
       }
     }
 
@@ -109,7 +106,7 @@ export function parseAndApplyPatches(amendmentDocId: string, targetDocId: string
       refPath: tPara.ref_path,
       originalText: tPara.text,
       consolidatedText: currentText,
-      isModified: applied.length > 0,
+      isModified,
       appliedPatches: applied,
       provenanceNotice: "Derived consolidation, not an official RBI text",
     });

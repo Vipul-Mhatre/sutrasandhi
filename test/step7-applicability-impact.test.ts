@@ -5,19 +5,19 @@ import { seedSyntheticOrg } from "../scripts/seed";
 import { evaluateApplicability } from "../src/server/pipeline/applicability";
 import { runTriLayerImpact } from "../src/server/pipeline/impact";
 import { calculatePortfolioExposure } from "../src/server/assessment/exposure";
-import { getDb } from "../src/server/db/connection";
+import { getSupabase } from "../src/server/db/supabase";
 import { verifyChain } from "../src/server/audit/chain";
 
 describe("Step 7 Parallel Applicability, Tri-Layer Impact & Financial Exposure Tests (Checkpoint 2 Gate)", () => {
-  beforeAll(() => {
-    runIngestion();
-    seedSyntheticOrg();
-    extractAndStoreObligations();
-  });
+  beforeAll(async () => {
+    await runIngestion();
+    await seedSyntheticOrg();
+    await extractAndStoreObligations();
+  }, 60000);
 
   describe("Agent Step 3: Applicability Check & Negative Control Guardrail", () => {
-    it("evaluates applicability across 5 products and enforces negative control guardrail", () => {
-      const report = evaluateApplicability("doc-ecl-2026");
+    it("evaluates applicability across 5 products and enforces negative control guardrail", async () => {
+      const report = await evaluateApplicability("doc-ecl-2026");
       expect(report.totalProductsChecked).toBe(5);
       expect(report.applicableCount).toBe(4); // 4 active lending products
       expect(report.unaffectedCount).toBe(1); // Exactly 1 negative control
@@ -39,7 +39,7 @@ describe("Step 7 Parallel Applicability, Tri-Layer Impact & Financial Exposure T
       const msmeLoans = report.results.find((r) => r.productCode === "PROD-COMM-MSME");
       expect(msmeLoans!.isApplicable).toBe(true);
       expect(msmeLoans!.status).toBe("affected");
-    });
+    }, 30000);
   });
 
   describe("Agent Steps 4 & 5: Parallel Tri-Layer Fan-Out (Policy, Process, System)", () => {
@@ -75,15 +75,18 @@ describe("Step 7 Parallel Applicability, Tri-Layer Impact & Financial Exposure T
       expect(negControlLink!.isNegativeControlViolation).toBe(false);
 
       // Database persistence
-      const db = getDb();
-      const count = db.prepare("SELECT COUNT(*) as c FROM impact_links WHERE event_id = 'evt-ecl-2026'").get() as { c: number };
-      expect(count.c).toBe(summary.totalLinks);
-    });
+      const supabase = getSupabase();
+      const { count } = await supabase
+        .from("impact_links")
+        .select("*", { count: "exact", head: true })
+        .eq("event_id", "evt-ecl-2026");
+      expect(count).toBe(summary.totalLinks);
+    }, 30000);
   });
 
   describe("Level 3 Financial Impact: Deterministic Portfolio Exposure & CAR Sensitivity", () => {
-    it("calculates exact portfolio provisioning deltas and capital sensitivity with verified citations", () => {
-      const assessment = calculatePortfolioExposure("evt-ecl-2026");
+    it("calculates exact portfolio provisioning deltas and capital sensitivity with verified citations", async () => {
+      const assessment = await calculatePortfolioExposure("evt-ecl-2026");
 
       expect(assessment.totalBookExposureCr).toBe(250000.0);
       expect(assessment.totalIncurredProvisionCr).toBe(742.5);
@@ -123,9 +126,8 @@ describe("Step 7 Parallel Applicability, Tri-Layer Impact & Financial Exposure T
       expect(savings!.provisionDeltaCr).toBe(0);
 
       // Audit hash chain check
-      const auditResult = verifyChain();
+      const auditResult = await verifyChain();
       expect(auditResult.ok).toBe(true);
-    });
+    }, 30000);
   });
 });
-

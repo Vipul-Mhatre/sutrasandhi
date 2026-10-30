@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 import * as Diff from "diff";
 
 export async function GET(request: Request) {
@@ -8,15 +8,25 @@ export async function GET(request: Request) {
   const baseVersionLabel = searchParams.get("baseVersion") || "v1.0";
   const targetVersionLabel = searchParams.get("targetVersion") || "v2.0";
 
-  const db = getDb();
+  const supabase = getSupabase();
 
-  const baseVersion = db.prepare(`
-    SELECT * FROM policy_versions WHERE policy_id = ? AND version_label = ?
-  `).get(policyId, baseVersionLabel) as any;
+  const [baseRes, targetRes] = await Promise.all([
+    supabase
+      .from("policy_versions")
+      .select("*")
+      .eq("policy_id", policyId)
+      .eq("version_label", baseVersionLabel)
+      .maybeSingle(),
+    supabase
+      .from("policy_versions")
+      .select("*")
+      .eq("policy_id", policyId)
+      .eq("version_label", targetVersionLabel)
+      .maybeSingle(),
+  ]);
 
-  const targetVersion = db.prepare(`
-    SELECT * FROM policy_versions WHERE policy_id = ? AND version_label = ?
-  `).get(policyId, targetVersionLabel) as any;
+  const baseVersion = baseRes.data;
+  const targetVersion = targetRes.data;
 
   if (!baseVersion || !targetVersion) {
     return NextResponse.json(
@@ -25,13 +35,21 @@ export async function GET(request: Request) {
     );
   }
 
-  const baseSections = db.prepare(`
-    SELECT * FROM policy_sections WHERE version_id = ? ORDER BY ref_path ASC
-  `).all(baseVersion.id) as any[];
+  const [baseSectionsRes, targetSectionsRes] = await Promise.all([
+    supabase
+      .from("policy_sections")
+      .select("*")
+      .eq("version_id", baseVersion.id)
+      .order("ref_path", { ascending: true }),
+    supabase
+      .from("policy_sections")
+      .select("*")
+      .eq("version_id", targetVersion.id)
+      .order("ref_path", { ascending: true }),
+  ]);
 
-  const targetSections = db.prepare(`
-    SELECT * FROM policy_sections WHERE version_id = ? ORDER BY ref_path ASC
-  `).all(targetVersion.id) as any[];
+  const baseSections = baseSectionsRes.data || [];
+  const targetSections = targetSectionsRes.data || [];
 
   // Compare section by section
   const sectionDiffs: any[] = [];
@@ -39,7 +57,7 @@ export async function GET(request: Request) {
   for (const tSec of targetSections) {
     // Find matching base section by ref_path or heading
     const bSec = baseSections.find(
-      (b) => b.ref_path === tSec.ref_path || b.heading.toLowerCase() === tSec.heading.toLowerCase()
+      (b: any) => b.ref_path === tSec.ref_path || b.heading.toLowerCase() === tSec.heading.toLowerCase()
     );
 
     const oldText = bSec ? bSec.text_body : "";
@@ -61,7 +79,7 @@ export async function GET(request: Request) {
   // Check for deleted sections that existed in base but not in target
   for (const bSec of baseSections) {
     const stillExists = targetSections.some(
-      (t) => t.ref_path === bSec.ref_path || t.heading.toLowerCase() === bSec.heading.toLowerCase()
+      (t: any) => t.ref_path === bSec.ref_path || t.heading.toLowerCase() === bSec.heading.toLowerCase()
     );
     if (!stillExists) {
       sectionDiffs.push({
@@ -69,33 +87,20 @@ export async function GET(request: Request) {
         targetHeading: "Removed in Successor Version",
         baseHeading: bSec.heading,
         isNew: false,
-        isDeleted: true,
         isModified: true,
         oldText: bSec.text_body,
         newText: "",
-        wordDiff: [{ value: bSec.text_body, removed: true }],
+        wordDiff: Diff.diffWordsWithSpace(bSec.text_body, ""),
       });
     }
   }
 
   return NextResponse.json({
     policyId,
-    baseVersion: {
-      id: baseVersion.id,
-      label: baseVersion.version_label,
-      effectiveDate: baseVersion.effective_date,
-      status: baseVersion.status,
-    },
-    targetVersion: {
-      id: targetVersion.id,
-      label: targetVersion.version_label,
-      effectiveDate: targetVersion.effective_date,
-      status: targetVersion.status,
-      redlineDiffSummary: targetVersion.redline_diff_summary,
-    },
-    totalSectionsCompared: sectionDiffs.length,
+    baseVersion: baseVersionLabel,
+    targetVersion: targetVersionLabel,
+    totalSectionDiffs: sectionDiffs.length,
     modifiedSectionsCount: sectionDiffs.filter((s) => s.isModified).length,
     sectionDiffs,
   });
 }
-
