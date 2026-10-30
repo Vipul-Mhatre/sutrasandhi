@@ -145,3 +145,4 @@ export function evaluateApplicability(docId: string = "doc-ecl-2026"): DocumentA
     results,
   };
 }
+

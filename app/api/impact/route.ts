@@ -48,3 +48,4 @@ export async function GET(request: Request) {
   const summary = await runTriLayerImpact(eventId);
   return NextResponse.json(summary);
 }
+

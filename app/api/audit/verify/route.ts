@@ -5,3 +5,4 @@ export async function POST() {
   const result = verifyChain();
   return NextResponse.json(result);
 }
+

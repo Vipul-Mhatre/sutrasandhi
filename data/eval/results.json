@@ -1,0 +1,60 @@
+{
+  "timestamp": "2026-10-30T02:40:34.829Z",
+  "metrics": {
+    "lineagePrecision": 100,
+    "lineageRecall": 100,
+    "spanVerificationRate": 100,
+    "negativeControlFpRate": 0,
+    "auditChainValid": true,
+    "auditChainBlocks": 236,
+    "snapshotLatencyMs": 1.16,
+    "restoreLatencyMs": 4.2,
+    "exposureDeltaCr": 899.5,
+    "capitalImpactBps": 36
+  },
+  "summary": {
+    "totalDocs": 9,
+    "totalSections": 22,
+    "totalParagraphs": 33,
+    "totalObligations": 28,
+    "totalImpactLinks": 13
+  },
+  "guardrails": [
+    {
+      "name": "Lineage Precision & Recall",
+      "passed": true,
+      "measuredValue": "100.0% / 100.0%",
+      "description": "Exact recovery of RBI repeal edges and savings clauses against golden corpus without false edges."
+    },
+    {
+      "name": "Verbatim Citation Span Verification",
+      "passed": true,
+      "measuredValue": "100.0% (28/28)",
+      "description": "NFKC-normalized character-for-character verification of all extracted quotes against source paragraphs."
+    },
+    {
+      "name": "Negative Control False-Positive Isolation",
+      "passed": true,
+      "measuredValue": "0.0% (0 violations)",
+      "description": "Enforces that deposit and non-lending products (PROD-RETAIL-SAVINGS) are never flagged for ECL credit provisions."
+    },
+    {
+      "name": "Audit Chain Cryptographic Immutability",
+      "passed": true,
+      "measuredValue": "Valid (236 chained blocks)",
+      "description": "SHA-256 block-by-block hash verification preventing tampering, deletion, or back-dating."
+    },
+    {
+      "name": "Deterministic Portfolio Provisioning Delta",
+      "passed": true,
+      "measuredValue": "+₹899.5 Cr (-36 bps unadjusted)",
+      "description": "Deterministic mathematical model of ₹2,50,000 Cr loan book verified against RBI paragraph rates."
+    },
+    {
+      "name": "Sub-Second Snapshot & Rollback Latency",
+      "passed": true,
+      "measuredValue": "1.16ms snap / 4.2ms restore",
+      "description": "Synchronous WAL checkpoint snapshot and restore enabling 1-click administrative pipeline rollback."
+    }
+  ]
+}

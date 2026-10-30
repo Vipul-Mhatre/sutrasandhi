@@ -43,3 +43,4 @@ export async function GET(request: Request) {
   const generated = generateActionPlan(assessmentId);
   return NextResponse.json(generated);
 }
+

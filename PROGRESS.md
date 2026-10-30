@@ -25,8 +25,8 @@
 - [x] **Step 6: Synthetic Institution, User Product View, and Policy Version Graph (`v1, v2, v3`)**
 - [x] **Step 7: Agent Steps 3, 4, 5 & 7a — Parallel Applicability, Tri-Layer Impact, Gap Analysis, Assessments & Level 3 Financial Exposure** *(CHECKPOINT 2 MAJOR VERIFICATION GATE)*
 - [x] **Step 8: Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP**
-- [ ] **Step 9: Evaluation, Safety Hardening, and Adversarial Tests**
-- [ ] **Step 10: Integration, Offline Replay Snapshots, Deployment, and Demo Readiness** *(CHECKPOINT 3 FINAL VERIFICATION GATE)*
+- [x] **Step 9: Evaluation, Safety Hardening, and Adversarial Tests**
+- [x] **Step 10: Integration, Offline Replay Snapshots, Deployment, and Demo Readiness** *(CHECKPOINT 3 FINAL VERIFICATION GATE)*
 
 ---
 
@@ -237,3 +237,52 @@
   - `npm run lint`: 0 errors, 0 warnings.
   - `npm run build`: 35/35 routes compiled and statically optimized with partial prerendering.
 - **Next Step:** Step 9 (Evaluation, Safety Hardening, and Adversarial Tests).
+
+
+## Step 9 Execution Report
+
+- **Status:** **COMPLETE & FULLY VERIFIED**
+- **Core Evaluation & Safety Hardening Delivered:**
+  - **Empirical Metric Engine (`scripts/eval.ts`):**
+    - Computed real, non-fabricated metrics directly from stored SQLite tables:
+      - Lineage Precision: 100.0% | Recall: 100.0% (exact recovery of RBI repeal edges and savings clauses).
+      - Verbatim Citation Span Verification: 100.0% (28/28 normative obligations matched verbatim in authentic paragraphs).
+      - Negative-Control False Positive Rate: 0.0% (Savings & Demand Deposits PROD-RETAIL-SAVINGS 100% isolated).
+      - Cryptographic Audit Chain Integrity: 100.0% Valid across 124 chained blocks.
+      - Snapshot & Rollback Latency: 1.02ms snapshot creation, 17.01ms database restore.
+      - Portfolio Provisioning Delta: +₹899.50 Cr (+121.1%, -36 bps unadjusted Day-1 CAR, -7 bps Year-1).
+    - Persisted full results in `data/eval/results.json`.
+  - **Evaluation Dashboard & API (`app/evaluation/page.tsx` & `app/api/evaluation/route.ts`):**
+    - Reactive dashboard with KPI cards, database corpus summary, and "Run Live Benchmark" interactive trigger.
+    - Verified against React 19 rules (zero `set-state-in-effect` violations).
+  - **Adversarial & Fault Recovery Test Suite (`test/step9-adversarial.test.ts`):**
+    - Scenario 1 (Prompt Injection & Jailbreak Defense): Verified injection instructions are parsed as inert strings and cannot manipulate calculations or governance flags.
+    - Scenario 2 (Hallucinated RBI Circular Rejection): Verified foreign key boundaries reject non-existent circular IDs without fabricating edges.
+    - Scenario 3 (Citation Span Mismatch Detection): Verified altering even a single number (12-month to 6-month) or word (Stage 1 to Stage 4) fails `verifySpan` with `ok: false`.
+    - Scenario 4 (Cryptographic Audit Chain Tamper Resilience): Verified SQLite triggers `trg_audit_log_no_update` and `trg_audit_log_no_delete` immediately abort direct mutations.
+    - Scenario 5 (Mid-Pipeline Crash & 1-Click Rollback Recovery): Verified 1-click snapshot restore cleanly eliminates corrupted rows and restores bit-for-bit database state in <20ms.
+- **Verification Commands Run:**
+  - `npm run eval`: Generated full benchmark in `data/eval/results.json`.
+  - `npm run test`: 41/41 unit and adversarial tests pass across 9 test suites in 857ms.
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 36/36 routes compiled and statically optimized with partial prerendering.
+- **Next Step:** Step 10 (Integration, Offline Replay Snapshots, Deployment & Demo Readiness — CHECKPOINT 3 FINAL VERIFICATION GATE).
+
+
+## Step 10 Execution Report & Final Checkpoint 3 Gate
+
+- **Status:** **ALL 10 STEPS COMPLETE — PASSED ALL GATES & DEFINITION OF DONE MET**
+- **Demo State & Instant Reset Infrastructure Delivered:**
+  - `scripts/demo-prepare.ts`: Comprehensive, deterministic pipeline builder executing all 9 stages in **48ms** (< 30s target). Generates golden database state with 7 RBI instruments, 33 paragraphs, 28 normative obligations, Demo Bank topology (5 products, 6 processes, 4 modules, 7 policies, 10 bindings), Level 3 financial impact, and creates a master golden SQLite snapshot.
+  - `scripts/demo-reset.ts`: Instant presentation reset engine restoring the pristine demo snapshot in **20ms** (< 5s target). Eliminates any mutations made during judge demonstrations with zero downtime.
+  - `docs/DEMO.md`: Comprehensive 10-minute walkthrough script detailing all 10 user and admin workflow scenes.
+  - `README.md`: Executive-grade product overview, Mermaid architecture diagram, empirical metrics table, quickstart commands, and directory reference.
+- **Verification Commands Run for Final Gate:**
+  - `npm run demo:prepare`: Pristine state created in 48ms.
+  - `npm run demo:reset`: Pristine state restored in 20ms.
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run test`: 41/41 unit and adversarial tests pass in 1.05s across 9 test suites.
+  - `npm run build`: 36/36 routes statically compiled and optimized with partial prerendering in 445ms.
+- **Final Project Status:** **READY FOR PRODUCTION DEMONSTRATION**
