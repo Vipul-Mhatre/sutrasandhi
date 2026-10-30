@@ -2,104 +2,109 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "fs";
 import path from "path";
 import { seedSyntheticOrg } from "../scripts/seed";
-import { getDb } from "../src/server/db/connection";
+import { getSupabase } from "../src/server/db/supabase";
 import { DirectedAcyclicGraph } from "../src/server/graph/dag";
 import { verifyChain } from "../src/server/audit/chain";
 
 describe("Step 6 Synthetic Institution & Policy Version Graph Tests", () => {
-  beforeAll(() => {
-    seedSyntheticOrg();
-  });
+  beforeAll(async () => {
+    await seedSyntheticOrg();
+  }, 60000);
 
   describe("Synthetic Institution Seeding & Idempotency", () => {
-    it("seeds Demo Bank profile, 5 products, 6 processes, 4 modules, 6 owners, 7 policies, and bindings", () => {
-      const db = getDb();
+    it("seeds Demo Bank profile, 5 products, 6 processes, 4 modules, 6 owners, 7 policies, and bindings", async () => {
+      const supabase = getSupabase();
 
       // Org profile
-      const org = db.prepare("SELECT * FROM org_profiles WHERE id = 'org-demo-bank'").get() as any;
+      const { data: org } = await supabase.from("org_profiles").select("*").eq("id", "org-demo-bank").single();
       expect(org).toBeDefined();
       expect(org.name).toBe("Demo Bank (synthetic)");
       expect(org.institution_type).toBe("Scheduled Commercial Bank");
-      expect(org.loan_book_size_cr).toBe(250000.0);
-      expect(org.car_ratio).toBe(0.165);
+      expect(Number(org.loan_book_size_cr)).toBe(250000.0);
+      expect(Number(org.car_ratio)).toBe(0.165);
 
       // Products (exactly 5 products, exactly 1 negative control)
-      const products = db.prepare("SELECT * FROM products ORDER BY code ASC").all() as any[];
-      expect(products.length).toBe(5);
+      const { data: products } = await supabase.from("products").select("*").order("code", { ascending: true });
+      expect(products?.length).toBe(5);
 
-      const negativeControl = products.find((p) => p.is_negative_control === 1);
+      const negativeControl = products?.find((p) => p.is_negative_control === true || p.is_negative_control === 1);
       expect(negativeControl).toBeDefined();
       expect(negativeControl.code).toBe("PROD-RETAIL-SAVINGS");
-      expect(negativeControl.exposure_book_cr).toBe(0);
-      expect(negativeControl.expected_unaffected).toBe(1);
+      expect(Number(negativeControl.exposure_book_cr)).toBe(0);
+      expect(Boolean(negativeControl.expected_unaffected)).toBe(true);
 
       // Active loan products have positive exposure
-      const activeLoans = products.filter((p) => p.is_negative_control === 0);
+      const activeLoans = products?.filter((p) => !p.is_negative_control) || [];
       expect(activeLoans.length).toBe(4);
       for (const loan of activeLoans) {
-        expect(loan.exposure_book_cr).toBeGreaterThan(0);
+        expect(Number(loan.exposure_book_cr)).toBeGreaterThan(0);
       }
 
       // Processes & Modules
-      const processes = db.prepare("SELECT * FROM processes").all();
-      expect(processes.length).toBe(6);
+      const { count: procCount } = await supabase.from("processes").select("*", { count: "exact", head: true });
+      expect(procCount).toBe(6);
 
-      const modules = db.prepare("SELECT * FROM modules").all();
-      expect(modules.length).toBe(4);
+      const { count: modCount } = await supabase.from("modules").select("*", { count: "exact", head: true });
+      expect(modCount).toBe(4);
 
       // Owners
-      const owners = db.prepare("SELECT * FROM owners").all();
-      expect(owners.length).toBe(6);
+      const { count: ownerCount } = await supabase.from("org_owners").select("*", { count: "exact", head: true });
+      expect(ownerCount).toBe(6);
 
       // Policies & Version Graph
-      const policies = db.prepare("SELECT * FROM policies").all();
-      expect(policies.length).toBe(7);
+      const { count: polCount } = await supabase.from("policies").select("*", { count: "exact", head: true });
+      expect(polCount).toBe(7);
 
-      const versions = db.prepare("SELECT * FROM policy_versions").all();
-      expect(versions.length).toBe(15);
+      const { count: verCount } = await supabase.from("policy_versions").select("*", { count: "exact", head: true });
+      expect(verCount).toBe(15);
 
-      const edges = db.prepare("SELECT * FROM policy_version_edges").all();
-      expect(edges.length).toBe(9);
+      const { count: edgeCount } = await supabase.from("policy_version_edges").select("*", { count: "exact", head: true });
+      expect(edgeCount).toBe(9);
 
-      const sections = db.prepare("SELECT * FROM policy_sections").all();
-      expect(sections.length).toBe(23);
+      const { count: secCount } = await supabase.from("policy_sections").select("*", { count: "exact", head: true });
+      expect(secCount).toBe(23);
 
-      const bindings = db.prepare("SELECT * FROM bindings").all();
-      expect(bindings.length).toBe(10);
-    });
+      const { count: bindCount } = await supabase.from("bindings").select("*", { count: "exact", head: true });
+      expect(bindCount).toBe(10);
+    }, 30000);
 
-    it("verifies re-seeding is 100% idempotent and non-destructive", () => {
-      const stats = seedSyntheticOrg();
+    it("verifies re-seeding is 100% idempotent and non-destructive", async () => {
+      const stats = await seedSyntheticOrg();
       expect(stats.orgSeeded).toBe(true);
       expect(stats.productsCount).toBe(5);
       expect(stats.policiesCount).toBe(7);
       expect(stats.versionsCount).toBe(15);
       expect(stats.edgesCount).toBe(9);
 
-      const auditCheck = verifyChain();
+      const auditCheck = await verifyChain();
       expect(auditCheck.ok).toBe(true);
-    });
+    }, 30000);
   });
 
   describe("Policy Version DAG: Skip-Version and Multi-Parent Merge", () => {
-    it("verifies skip-version (v1.0 -> v2.0) and multi-parent merge (v1.1 + v2.0 -> v3.0) for POL-CREDIT-RISK", () => {
-      const db = getDb();
+    it("verifies skip-version (v1.0 -> v2.0) and multi-parent merge (v1.1 + v2.0 -> v3.0) for POL-CREDIT-RISK", async () => {
+      const supabase = getSupabase();
 
-      const versions = db.prepare(`
-        SELECT id, version_label FROM policy_versions WHERE policy_id = 'pol-credit-risk'
-      `).all() as any[];
-      expect(versions.length).toBe(4); // v1.0, v1.1, v2.0, v3.0
+      const { data: versions } = await supabase
+        .from("policy_versions")
+        .select("id, version_label")
+        .eq("policy_id", "pol-credit-risk");
+      expect(versions?.length).toBe(4); // v1.0, v1.1, v2.0, v3.0
 
-      const edges = db.prepare(`
-        SELECT e.edge_type, p.version_label as parent, c.version_label as child
-        FROM policy_version_edges e
-        JOIN policy_versions p ON e.parent_version_id = p.id
-        JOIN policy_versions c ON e.child_version_id = c.id
-        WHERE p.policy_id = 'pol-credit-risk' AND c.policy_id = 'pol-credit-risk'
-      `).all() as any[];
+      const verMap = new Map((versions || []).map((v) => [v.id, v.version_label]));
+      const { data: edgesData } = await supabase
+        .from("policy_version_edges")
+        .select("parent_version_id, child_version_id");
+
+      const edges = (edgesData || [])
+        .filter((e) => verMap.has(e.parent_version_id) && verMap.has(e.child_version_id))
+        .map((e) => ({
+          parent: verMap.get(e.parent_version_id)!,
+          child: verMap.get(e.child_version_id)!,
+        }));
 
       const dag = new DirectedAcyclicGraph();
-      for (const v of versions) {
+      for (const v of versions || []) {
         dag.addNode(v.version_label);
       }
       for (const e of edges) {
@@ -133,7 +138,7 @@ describe("Step 6 Synthetic Institution & Policy Version Graph Tests", () => {
       expect(topo.indexOf("v1.0")).toBeLessThan(topo.indexOf("v2.0"));
       expect(topo.indexOf("v1.1")).toBeLessThan(topo.indexOf("v3.0"));
       expect(topo.indexOf("v2.0")).toBeLessThan(topo.indexOf("v3.0"));
-    });
+    }, 30000);
   });
 
   describe("Honesty Rule: Automated Grep Verification", () => {

@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 import { appendAuditEntry } from "../audit/chain";
 
 export interface TriLayerImpactLink {
@@ -34,21 +34,25 @@ export interface TriLayerImpactSummary {
 }
 
 export async function runTriLayerImpact(eventId: string = "evt-ecl-2026"): Promise<TriLayerImpactSummary> {
-  const db = getDb();
+  const supabase = getSupabase();
 
   // Clear existing impact links and dependent remediation records for idempotency
   try {
-    db.prepare("DELETE FROM evidence").run();
-    db.prepare("DELETE FROM remediation_items").run();
-    db.prepare("DELETE FROM impact_links").run();
+    await supabase.from("evidence").delete().neq("id", "");
+    await supabase.from("remediation_items").delete().neq("id", "");
+    await supabase.from("impact_links").delete().neq("id", "");
   } catch {
     // If tables don't exist yet in early tests, ignore
   }
 
   // Retrieve binding obligations in force
-  const obligations = db.prepare(`
-    SELECT * FROM obligations WHERE doc_id = 'doc-ecl-2026' ORDER BY id ASC
-  `).all() as any[];
+  const { data: obligationsData } = await supabase
+    .from("obligations")
+    .select("*")
+    .eq("doc_id", "doc-ecl-2026")
+    .order("id", { ascending: true });
+
+  const obligations = obligationsData || [];
 
   // Run the 3 tracks in parallel using Promise.all (Parallel Fan-Out)
   const [policyLinks, processLinks, systemLinks] = await Promise.all([
@@ -60,52 +64,31 @@ export async function runTriLayerImpact(eventId: string = "evt-ecl-2026"): Promi
   const allLinks = [...policyLinks, ...processLinks, ...systemLinks];
 
   // Persist into impact_links table
-  const insertStmt = db.prepare(`
-    INSERT INTO impact_links (
-      id, event_id, obligation_id, layer, target_type, target_id, relation,
-      gap_summary, old_span, new_span, model_confidence, is_confirmed,
-      confirmed_by, confirmed_at, is_negative_control_violation
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      event_id = excluded.event_id,
-      obligation_id = excluded.obligation_id,
-      layer = excluded.layer,
-      target_type = excluded.target_type,
-      target_id = excluded.target_id,
-      relation = excluded.relation,
-      gap_summary = excluded.gap_summary,
-      old_span = excluded.old_span,
-      new_span = excluded.new_span,
-      model_confidence = excluded.model_confidence,
-      is_confirmed = excluded.is_confirmed,
-      confirmed_by = excluded.confirmed_by,
-      confirmed_at = excluded.confirmed_at,
-      is_negative_control_violation = excluded.is_negative_control_violation
-  `);
+  const rows = allLinks.map((l) => ({
+    id: l.id,
+    event_id: eventId,
+    obligation_id: l.obligationId,
+    layer: l.layer,
+    target_type: l.targetType,
+    target_id: l.targetId,
+    relation: l.relation,
+    gap_summary: l.gapSummary,
+    old_span: l.oldSpan || null,
+    new_span: l.newSpan || null,
+    model_confidence: l.modelConfidence,
+    is_confirmed: l.isConfirmed ? 1 : 0,
+    confirmed_by: l.confirmedBy || null,
+    confirmed_at: l.confirmedAt || null,
+    is_negative_control_violation: l.isNegativeControlViolation ? 1 : 0,
+  }));
 
-  for (const l of allLinks) {
-    insertStmt.run(
-      l.id,
-      eventId,
-      l.obligationId,
-      l.layer,
-      l.targetType,
-      l.targetId,
-      l.relation,
-      l.gapSummary,
-      l.oldSpan || null,
-      l.newSpan || null,
-      l.modelConfidence,
-      l.isConfirmed ? 1 : 0,
-      l.confirmedBy || null,
-      l.confirmedAt || null,
-      l.isNegativeControlViolation ? 1 : 0
-    );
+  if (rows.length > 0) {
+    await supabase.from("impact_links").upsert(rows, { onConflict: "id" });
   }
 
   const negativeControlClean = !allLinks.some((l) => l.isNegativeControlViolation);
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: "Tri-Layer Impact Engine (Parallel DAG)",
     actorRole: "Pipeline Worker",
     action: "IMPACT_LINKS_GENERATED",

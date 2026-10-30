@@ -7,9 +7,9 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const label = body.label || "manual_user_snapshot";
 
-    const snapshot = createSnapshot(label, "admin_user");
+    const snapshot = await createSnapshot(label, "admin_user");
 
-    appendAuditEntry({
+    await appendAuditEntry({
       actorName: "Admin User",
       actorRole: "Admin",
       action: "SNAPSHOT_CREATED",
@@ -23,4 +23,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

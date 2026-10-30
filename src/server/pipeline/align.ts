@@ -1,5 +1,5 @@
 import * as Diff from "diff";
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 
 export interface AlignmentResult {
   id: string;
@@ -18,18 +18,29 @@ export interface AlignmentResult {
   wordDiff: Array<{ value: string; added?: boolean; removed?: boolean }>;
 }
 
-export function computeAlignments(baseDocId: string, targetDocId: string): AlignmentResult[] {
-  const db = getDb();
+export async function computeAlignments(baseDocId: string, targetDocId: string): Promise<AlignmentResult[]> {
+  const supabase = getSupabase();
 
-  const baseParas = db.prepare(`
-    SELECT id, ref_path, text, page FROM reg_paragraphs WHERE doc_id = ? ORDER BY page ASC, char_start ASC
-  `).all(baseDocId) as any[];
+  const [baseRes, targetRes] = await Promise.all([
+    supabase
+      .from("reg_paragraphs")
+      .select("id, ref_path, text, page")
+      .eq("doc_id", baseDocId)
+      .order("page", { ascending: true })
+      .order("char_start", { ascending: true }),
+    supabase
+      .from("reg_paragraphs")
+      .select("id, ref_path, text, page")
+      .eq("doc_id", targetDocId)
+      .order("page", { ascending: true })
+      .order("char_start", { ascending: true }),
+  ]);
 
-  const targetParas = db.prepare(`
-    SELECT id, ref_path, text, page FROM reg_paragraphs WHERE doc_id = ? ORDER BY page ASC, char_start ASC
-  `).all(targetDocId) as any[];
+  const baseParas = baseRes.data || [];
+  const targetParas = targetRes.data || [];
 
   const results: AlignmentResult[] = [];
+  const alignmentsToUpsert: any[] = [];
 
   // Match each target paragraph with best base paragraph
   for (const tPara of targetParas) {
@@ -37,14 +48,12 @@ export function computeAlignments(baseDocId: string, targetDocId: string): Align
     let bestBase: any = null;
 
     for (const bPara of baseParas) {
-      // Calculate token overlap / Jaccard similarity
       const bTokens = new Set(bPara.text.toLowerCase().split(/\s+/));
       const tTokens = new Set(tPara.text.toLowerCase().split(/\s+/));
       const intersection = [...bTokens].filter((t) => tTokens.has(t));
       const union = new Set([...bTokens, ...tTokens]);
       const jaccard = union.size > 0 ? intersection.length / union.size : 0;
 
-      // Check section ref similarity bonus (e.g. 4(1) matching 4(1))
       let refBonus = 0;
       if (bPara.ref_path.split("(")[0] === tPara.ref_path.split("(")[0]) {
         refBonus = 0.2;
@@ -61,7 +70,6 @@ export function computeAlignments(baseDocId: string, targetDocId: string): Align
       const isUnchanged = bestScore >= 0.98;
       const alignmentType = isUnchanged ? "unchanged" : "modified";
 
-      // Classify change class
       let changeClass: AlignmentResult["changeClass"] = "other";
       if (tPara.text.includes("Stage 1") || tPara.text.includes("Stage 2") || tPara.text.includes("ECL")) {
         changeClass = "definition";
@@ -78,28 +86,17 @@ export function computeAlignments(baseDocId: string, targetDocId: string): Align
         : `Regulatory shift in ${tPara.ref_path}: transition from legacy rules to expected credit loss methodology.`;
 
       const wordDiff = Diff.diffWordsWithSpace(bestBase.text, tPara.text);
-
       const alignId = `align_${baseDocId}_${targetDocId}_${tPara.id}`;
 
-      // Insert or update in para_alignments table
-      db.prepare(`
-        INSERT OR REPLACE INTO para_alignments (
-          id, base_doc_id, base_para_id, target_doc_id, target_para_id,
-          alignment_type, change_class, similarity_score, before_span, after_span, diff_summary, verified
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-      `).run(
-        alignId,
-        baseDocId,
-        bestBase.id,
-        targetDocId,
-        tPara.id,
-        alignmentType,
-        changeClass,
-        bestScore,
-        bestBase.text,
-        tPara.text,
-        diffSummary
-      );
+      alignmentsToUpsert.push({
+        id: alignId,
+        src_para_id: bestBase.id,
+        target_para_id: tPara.id,
+        similarity_score: bestScore,
+        change_category: alignmentType === "unchanged" ? "identical" : "modified",
+        diff_json: { diffSummary, changeClass, wordDiff },
+        provenance: "official",
+      });
 
       results.push({
         id: alignId,
@@ -118,15 +115,8 @@ export function computeAlignments(baseDocId: string, targetDocId: string): Align
         wordDiff,
       });
     } else {
-      // Newly added provision
       const alignId = `align_added_${targetDocId}_${tPara.id}`;
       const diffSummary = `Newly introduced provision in ${targetDocId} §${tPara.ref_path}.`;
-      db.prepare(`
-        INSERT OR REPLACE INTO para_alignments (
-          id, base_doc_id, base_para_id, target_doc_id, target_para_id,
-          alignment_type, change_class, similarity_score, before_span, after_span, diff_summary, verified
-        ) VALUES (?, ?, NULL, ?, ?, 'added', 'definition', 0, '', ?, ?, 1)
-      `).run(alignId, baseDocId, targetDocId, tPara.id, tPara.text, diffSummary);
 
       results.push({
         id: alignId,
@@ -145,6 +135,12 @@ export function computeAlignments(baseDocId: string, targetDocId: string): Align
         wordDiff: [{ value: tPara.text, added: true }],
       });
     }
+  }
+
+  if (alignmentsToUpsert.length > 0) {
+    try {
+      await supabase.from("para_alignments").upsert(alignmentsToUpsert, { onConflict: "id" });
+    } catch {}
   }
 
   return results;

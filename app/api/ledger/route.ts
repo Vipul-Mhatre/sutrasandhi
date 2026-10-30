@@ -1,39 +1,44 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const asOf = searchParams.get("asOf") || "2027-04-01";
   const filterQuery = searchParams.get("q") || "";
 
-  const db = getDb();
+  const supabase = getSupabase();
 
-  let query = `
-    SELECT o.*,
-           d.rbi_ref, d.title as doc_title,
-           s.ref_path as section_ref, s.heading as section_heading
-    FROM obligations o
-    JOIN reg_documents d ON o.doc_id = d.id
-    LEFT JOIN reg_sections s ON o.section_id = s.id
-  `;
+  let query = supabase
+    .from("obligations")
+    .select(`
+      *,
+      reg_documents!inner ( rbi_ref, title ),
+      reg_sections ( ref_path, heading )
+    `)
+    .order("doc_id", { ascending: false })
+    .order("id", { ascending: true });
 
-  const params: any[] = [];
   if (filterQuery) {
-    query += ` WHERE o.obligation_key LIKE ? OR o.requirement_summary LIKE ? OR o.applies_to LIKE ?`;
-    params.push(`%${filterQuery}%`, `%${filterQuery}%`, `%${filterQuery}%`);
+    query = query.or(
+      `obligation_key.ilike.%${filterQuery}%,requirement_summary.ilike.%${filterQuery}%,applies_to.ilike.%${filterQuery}%`
+    );
   }
 
-  query += ` ORDER BY o.doc_id DESC, o.id ASC`;
+  const { data: rows, error } = await query;
 
-  const rows = db.prepare(query).all(...params) as any[];
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 
-  const obligations = rows.map((r) => {
+  const obligations = (rows || []).map((r: any) => {
     let status = "in_force";
     if (r.repealed_on && asOf >= r.repealed_on) {
       status = "repealed";
     } else if (r.effective_from && asOf < r.effective_from) {
       status = "not_yet_effective";
     }
+
+    const params = typeof r.parameters_json === "string" ? JSON.parse(r.parameters_json || "[]") : (r.parameters_json || []);
 
     return {
       id: r.id,
@@ -42,17 +47,17 @@ export async function GET(request: Request) {
       modality: r.modality,
       subjectRole: r.subject_role,
       requirementSummary: r.requirement_summary,
-      parameters: r.parameters_json ? JSON.parse(r.parameters_json) : [],
+      parameters: params,
       appliesTo: r.applies_to,
       effectiveFrom: r.effective_from,
       repealedOn: r.repealed_on,
       quotedSpan: r.quoted_span,
       isVerified: Boolean(r.is_verified),
-      statusOnAsOf: status,
-      rbiRef: r.rbi_ref,
-      docTitle: r.doc_title,
-      sectionRef: r.section_ref,
-      sectionHeading: r.section_heading,
+      status,
+      documentRef: r.reg_documents?.rbi_ref,
+      documentTitle: r.reg_documents?.title,
+      sectionRef: r.reg_sections?.ref_path || null,
+      sectionHeading: r.reg_sections?.heading || null,
     };
   });
 
@@ -62,4 +67,3 @@ export async function GET(request: Request) {
     obligations,
   });
 }
-

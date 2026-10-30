@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 
 export interface CacheEntry {
   cacheKey: string;
@@ -27,13 +27,13 @@ export function computeCacheKey(params: {
   return { cacheKey, inputHash };
 }
 
-export function getCachedOutput(cacheKey: string): CacheEntry | null {
-  const db = getDb();
-  const row = db.prepare(`
-    SELECT cache_key, stage, prompt_version, model, input_hash, output_json, tokens_input, tokens_output, latency_ms, created_at
-    FROM llm_cache
-    WHERE cache_key = ?
-  `).get(cacheKey) as any;
+export async function getCachedOutput(cacheKey: string): Promise<CacheEntry | null> {
+  const supabase = getSupabase();
+  const { data: row } = await supabase
+    .from("llm_cache")
+    .select("cache_key, stage, prompt_version, model, input_hash, output_json, tokens_input, tokens_output, latency_ms, created_at")
+    .eq("cache_key", cacheKey)
+    .maybeSingle();
 
   if (!row) return null;
 
@@ -51,7 +51,7 @@ export function getCachedOutput(cacheKey: string): CacheEntry | null {
   };
 }
 
-export function setCachedOutput(entry: {
+export async function setCachedOutput(entry: {
   cacheKey: string;
   stage: string;
   promptVersion: string;
@@ -61,23 +61,18 @@ export function setCachedOutput(entry: {
   tokensInput: number;
   tokensOutput: number;
   latencyMs: number;
-}): void {
-  const db = getDb();
-  db.prepare(`
-    INSERT OR REPLACE INTO llm_cache
-    (cache_key, stage, prompt_version, model, input_hash, output_json, tokens_input, tokens_output, latency_ms, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    entry.cacheKey,
-    entry.stage,
-    entry.promptVersion,
-    entry.model,
-    entry.inputHash,
-    entry.outputJson,
-    entry.tokensInput,
-    entry.tokensOutput,
-    entry.latencyMs,
-    new Date().toISOString()
-  );
+}): Promise<void> {
+  const supabase = getSupabase();
+  await supabase.from("llm_cache").upsert({
+    cache_key: entry.cacheKey,
+    stage: entry.stage,
+    prompt_version: entry.promptVersion,
+    model: entry.model,
+    input_hash: entry.inputHash,
+    output_json: entry.outputJson,
+    tokens_input: entry.tokensInput,
+    tokens_output: entry.tokensOutput,
+    latency_ms: entry.latencyMs,
+    created_at: new Date().toISOString(),
+  }, { onConflict: "cache_key" });
 }
-

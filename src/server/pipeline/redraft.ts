@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 import * as Diff from "diff";
 import { appendAuditEntry } from "../audit/chain";
 
@@ -33,11 +33,16 @@ export interface PolicyRedraftReport {
   provenanceNotice: string;
 }
 
-export function generatePolicyRedraft(policyId: string = "pol-credit-risk"): PolicyRedraftReport {
-  const db = getDb();
+export async function generatePolicyRedraft(policyId: string = "pol-credit-risk"): Promise<PolicyRedraftReport> {
+  const supabase = getSupabase();
 
-  const policy = db.prepare("SELECT * FROM policies WHERE id = ?").get(policyId) as any;
-  if (!policy) {
+  const { data: policy, error } = await supabase
+    .from("policies")
+    .select("*")
+    .eq("id", policyId)
+    .maybeSingle();
+
+  if (error || !policy) {
     throw new Error(`Policy not found: ${policyId}`);
   }
 
@@ -93,7 +98,12 @@ export function generatePolicyRedraft(policyId: string = "pol-credit-risk"): Pol
     });
   } else {
     // Generic redraft for other policies
-    const sections = db.prepare("SELECT * FROM policy_sections WHERE version_id IN (SELECT id FROM policy_versions WHERE policy_id = ?) LIMIT 2").all(policyId) as any[];
+    const { data: pVersions } = await supabase.from("policy_versions").select("id").eq("policy_id", policyId);
+    const versionIds = (pVersions || []).map((v: any) => v.id);
+    const { data: sectionsData } = versionIds.length > 0
+      ? await supabase.from("policy_sections").select("*").in("version_id", versionIds).limit(2)
+      : { data: [] };
+    const sections = sectionsData || [];
     for (const s of sections) {
       const updated = s.text_body + " [Updated in alignment with Master Direction RBI/DOR/2026-27/36].";
       proposals.push({
@@ -114,7 +124,7 @@ export function generatePolicyRedraft(policyId: string = "pol-credit-risk"): Pol
   const severityScore = 8.8; // High severity
   const severityTier = "high";
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: "Policy Redraft Engine (Agent Step 7a)",
     actorRole: "Pipeline Worker",
     action: "POLICY_REDRAFT_GENERATED",
@@ -145,4 +155,3 @@ export function generatePolicyRedraft(policyId: string = "pol-credit-risk"): Pol
     provenanceNotice: "AI-proposed redraft; subject to Human-in-the-Loop (HITL) compliance sign-off.",
   };
 }
-

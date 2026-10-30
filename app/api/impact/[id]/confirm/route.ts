@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 import { appendAuditEntry } from "@/src/server/audit/chain";
 
 export async function POST(
@@ -10,21 +10,24 @@ export async function POST(
   const body = await request.json().catch(() => ({}));
   const confirmedBy = body.confirmedBy || "Meera Nair (Head of Regulatory Compliance)";
 
-  const db = getDb();
-  const link = db.prepare("SELECT * FROM impact_links WHERE id = ?").get(linkId) as any;
+  const supabase = getSupabase();
+  const { data: link, error } = await supabase
+    .from("impact_links")
+    .select("*")
+    .eq("id", linkId)
+    .maybeSingle();
 
-  if (!link) {
+  if (error || !link) {
     return NextResponse.json({ error: "Impact link not found" }, { status: 404 });
   }
 
   const timestamp = new Date().toISOString();
-  db.prepare(`
-    UPDATE impact_links
-    SET is_confirmed = 1, confirmed_by = ?, confirmed_at = ?
-    WHERE id = ?
-  `).run(confirmedBy, timestamp, linkId);
+  await supabase
+    .from("impact_links")
+    .update({ is_confirmed: 1, confirmed_by: confirmedBy, confirmed_at: timestamp })
+    .eq("id", linkId);
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: confirmedBy,
     actorRole: "Compliance Officer",
     action: "IMPACT_LINK_CONFIRMED",
@@ -46,4 +49,3 @@ export async function POST(
     confirmedAt: timestamp,
   });
 }
-

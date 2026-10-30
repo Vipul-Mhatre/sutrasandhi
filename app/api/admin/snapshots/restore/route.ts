@@ -11,9 +11,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "snapshotId is required" }, { status: 400 });
     }
 
-    restoreSnapshot(snapshotId);
+    await restoreSnapshot(snapshotId);
 
-    appendAuditEntry({
+    await appendAuditEntry({
       actorName: "Admin User",
       actorRole: "Admin",
       action: "SNAPSHOT_RESTORED",
@@ -27,4 +27,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

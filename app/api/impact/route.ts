@@ -1,19 +1,22 @@
 import { NextResponse } from "next/server";
 import { runTriLayerImpact } from "@/src/server/pipeline/impact";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const eventId = searchParams.get("eventId") || "evt-ecl-2026";
   const forceRecalc = searchParams.get("recalc") === "true";
 
-  const db = getDb();
+  const supabase = getSupabase();
 
   // If already calculated and not forced recalc, return from DB
-  const existingLinks = db.prepare("SELECT * FROM impact_links WHERE event_id = ?").all(eventId) as any[];
+  const { data: existingLinks } = await supabase
+    .from("impact_links")
+    .select("*")
+    .eq("event_id", eventId);
 
-  if (existingLinks.length > 0 && !forceRecalc) {
-    const formatted = existingLinks.map((l) => ({
+  if (existingLinks && existingLinks.length > 0 && !forceRecalc) {
+    const formatted = existingLinks.map((l: any) => ({
       id: l.id,
       eventId: l.event_id,
       obligationId: l.obligation_id,
@@ -48,4 +51,3 @@ export async function GET(request: Request) {
   const summary = await runTriLayerImpact(eventId);
   return NextResponse.json(summary);
 }
-

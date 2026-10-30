@@ -21,7 +21,7 @@ export async function resetDemoState(): Promise<{ success: boolean; elapsedMs: n
       const pointer = JSON.parse(fs.readFileSync(pointerPath, "utf-8"));
       if (pointer.snapshotId && fs.existsSync(pointer.filePath)) {
         console.log(`[demo:reset] Restoring from golden snapshot: ${pointer.snapshotId}...`);
-        restoreSnapshot(pointer.snapshotId);
+        await restoreSnapshot(pointer.snapshotId);
 
         console.log("[demo:reset] Refreshing evaluation benchmarks...");
         await runEvaluation();

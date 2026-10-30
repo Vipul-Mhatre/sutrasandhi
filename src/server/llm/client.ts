@@ -45,7 +45,7 @@ export async function callStructuredLLM<T>(options: LLMRequestOptions<T>): Promi
   });
 
   // 1. Check cache first
-  const cached = getCachedOutput(cacheKey);
+  const cached = await getCachedOutput(cacheKey);
   if (cached) {
     try {
       const parsed = JSON.parse(cached.outputJson);
@@ -119,7 +119,7 @@ export async function callStructuredLLM<T>(options: LLMRequestOptions<T>): Promi
       const tokensOutput = result.usageMetadata?.candidatesTokenCount || 0;
 
       // Save to cache
-      setCachedOutput({
+      await setCachedOutput({
         cacheKey,
         stage: options.stage,
         promptVersion: options.promptVersion,

@@ -4,18 +4,18 @@ import { seedSyntheticOrg } from "../scripts/seed";
 import { generatePolicyRedraft } from "../src/server/pipeline/redraft";
 import { generateActionPlan, attachEvidence, closeRemediationItem } from "../src/server/pipeline/action-plan";
 import { generateJiraPayload } from "../src/server/mcp/jira";
-import { getDb } from "../src/server/db/connection";
+import { getSupabase } from "../src/server/db/supabase";
 import { verifyChain, appendAuditEntry } from "../src/server/audit/chain";
 
 describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests", () => {
-  beforeAll(() => {
-    runIngestion();
-    seedSyntheticOrg();
-  });
+  beforeAll(async () => {
+    await runIngestion();
+    await seedSyntheticOrg();
+  }, 60000);
 
   describe("Agent Step 7a: Policy Redrafting Engine", () => {
-    it("generates auto-redrafted policy text with word diffs and severity scoring", () => {
-      const redraft = generatePolicyRedraft("pol-credit-risk");
+    it("generates auto-redrafted policy text with word diffs and severity scoring", async () => {
+      const redraft = await generatePolicyRedraft("pol-credit-risk");
       expect(redraft.policyId).toBe("pol-credit-risk");
       expect(redraft.policyCode).toBe("POL-CREDIT-RISK");
       expect(redraft.targetVersionLabel).toBe("v3.0");
@@ -41,32 +41,34 @@ describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests",
       expect(sec3!.proposedText).toContain("collective impairment allowances");
 
       // Verify audit trail entry was recorded
-      const auditResult = verifyChain();
+      const auditResult = await verifyChain();
       expect(auditResult.ok).toBe(true);
-    });
+    }, 30000);
   });
 
   describe("Agent Step 7b: HITL Timestamped Approval & Policy Version Promotion", () => {
-    it("approves policy redraft, updates version status to approved, and records audit trail", () => {
-      const db = getDb();
+    it("approves policy redraft, updates version status to approved, and records audit trail", async () => {
+      const supabase = getSupabase();
 
       // Check version before approval
-      const v3Before = db.prepare(`
-        SELECT * FROM policy_versions WHERE policy_id = 'pol-credit-risk' AND version_label = 'v3.0'
-      `).get() as any;
+      const { data: v3Before } = await supabase
+        .from("policy_versions")
+        .select("*")
+        .eq("policy_id", "pol-credit-risk")
+        .eq("version_label", "v3.0")
+        .single();
       expect(v3Before).toBeDefined();
 
       // Update to approved with HITL metadata
       const approverName = "Priya Sharma (Chief Risk Officer)";
       const timestamp = new Date().toISOString();
 
-      db.prepare(`
-        UPDATE policy_versions
-        SET status = 'approved'
-        WHERE id = ?
-      `).run(v3Before.id);
+      await supabase
+        .from("policy_versions")
+        .update({ status: "approved" })
+        .eq("id", v3Before.id);
 
-      appendAuditEntry({
+      await appendAuditEntry({
         actorName: approverName,
         actorRole: "Chief Risk Officer",
         action: "POLICY_REDRAFT_APPROVED",
@@ -75,19 +77,17 @@ describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests",
         details: { policyId: "pol-credit-risk", versionLabel: "v3.0", approvedAt: timestamp },
       });
 
-      const v3After = db.prepare(`
-        SELECT * FROM policy_versions WHERE id = ?
-      `).get(v3Before.id) as any;
+      const { data: v3After } = await supabase.from("policy_versions").select("*").eq("id", v3Before.id).single();
       expect(v3After.status).toBe("approved");
 
-      const auditCheck = verifyChain();
+      const auditCheck = await verifyChain();
       expect(auditCheck.ok).toBe(true);
-    });
+    }, 30000);
   });
 
   describe("Agent Step 6 & MCP: Action Plan & Jira Ticket Generation", () => {
-    it("generates 5 owner-assigned remediation items with acceptance criteria and Jira payloads", () => {
-      const plan = generateActionPlan("asmt_ecl_2026");
+    it("generates 5 owner-assigned remediation items with acceptance criteria and Jira payloads", async () => {
+      const plan = await generateActionPlan("asmt_ecl_2026");
       expect(plan.totalItems).toBe(5);
       expect(plan.openCount).toBe(5);
 
@@ -109,10 +109,13 @@ describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests",
       }
 
       // Check database persistence
-      const db = getDb();
-      const count = db.prepare("SELECT COUNT(*) as c FROM remediation_items WHERE assessment_id = 'asmt_ecl_2026'").get() as { c: number };
-      expect(count.c).toBe(5);
-    });
+      const supabase = getSupabase();
+      const { count } = await supabase
+        .from("remediation_items")
+        .select("*", { count: "exact", head: true })
+        .eq("assessment_id", "asmt_ecl_2026");
+      expect(count).toBe(5);
+    }, 30000);
 
     it("creates structured offline Jira payload independently", () => {
       const payload = generateJiraPayload({
@@ -135,17 +138,17 @@ describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests",
   });
 
   describe("Agent Step 8: Evidence Upload & Audit Closure Gate", () => {
-    it("blocks closing a remediation item without attached evidence, and allows closure once evidence is verified", () => {
-      const plan = generateActionPlan("asmt_ecl_closure_test");
+    it("blocks closing a remediation item without attached evidence, and allows closure once evidence is verified", async () => {
+      const plan = await generateActionPlan("asmt_ecl_closure_test");
       const targetItem = plan.items[0];
 
       // 1. Attempting to close without evidence MUST throw an error
-      expect(() => {
-        closeRemediationItem(targetItem.id, "Audit Inspector");
-      }).toThrow(/Governance Gate Blocked/);
+      await expect(async () => {
+        await closeRemediationItem(targetItem.id, "Audit Inspector");
+      }).rejects.toThrow(/Governance Gate Blocked/);
 
       // 2. Attach verified evidence record
-      const evidence = attachEvidence(targetItem.id, {
+      const evidence = await attachEvidence(targetItem.id, {
         evidenceType: "document_link",
         title: "Model Validation Backtesting Report 2026",
         referenceUri: "docs/evidence/ecl_backtest_2026.pdf",
@@ -155,18 +158,18 @@ describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests",
       expect(evidence.status).toBe("evidence_submitted");
 
       // 3. Now closure MUST succeed!
-      const closeResult = closeRemediationItem(targetItem.id, "Priya Sharma (Chief Risk Officer)");
+      const closeResult = await closeRemediationItem(targetItem.id, "Priya Sharma (Chief Risk Officer)");
       expect(closeResult.success).toBe(true);
       expect(closeResult.status).toBe("closed");
 
       // Verify item status in database
-      const db = getDb();
-      const updatedItem = db.prepare("SELECT * FROM remediation_items WHERE id = ?").get(targetItem.id) as any;
+      const supabase = getSupabase();
+      const { data: updatedItem } = await supabase.from("remediation_items").select("*").eq("id", targetItem.id).single();
       expect(updatedItem.status).toBe("closed");
 
       // Verify cryptographic audit log integrity
-      const auditResult = verifyChain();
+      const auditResult = await verifyChain();
       expect(auditResult.ok).toBe(true);
-    });
+    }, 30000);
   });
 });

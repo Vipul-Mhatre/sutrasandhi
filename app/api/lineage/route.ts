@@ -1,20 +1,44 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
-import { statusOn } from "@/src/server/asof/resolver";
+import { getSupabase } from "@/src/server/db/supabase";
+import { evaluateStatusInMemory } from "@/src/server/asof/resolver";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const asOf = searchParams.get("asOf") || "2027-04-01";
 
-  const db = getDb();
+  const supabase = getSupabase();
 
-  // Fetch all documents as nodes
-  const docs = db.prepare(`SELECT * FROM reg_documents ORDER BY issued_date ASC`).all() as any[];
+  // Fetch all documents and relations in parallel
+  const [docsRes, relsRes] = await Promise.all([
+    supabase.from("reg_documents").select("*").order("issued_date", { ascending: true }),
+    supabase
+      .from("reg_relations")
+      .select("*, reg_documents!src_doc_id(rbi_ref, effective_date), target:reg_documents!target_doc_id(rbi_ref)")
+      .not("target_doc_id", "is", null),
+  ]);
 
-  const nodes = docs.map((doc) => {
+  if (docsRes.error) {
+    return NextResponse.json({ error: docsRes.error.message }, { status: 500 });
+  }
+
+  const docs = docsRes.data || [];
+  const rels = relsRes.data || [];
+
+  const nodes = docs.map((doc: any) => {
+    const incomingRels = rels
+      .filter((r: any) => r.target_doc_id === doc.id && ["repeals", "replaces"].includes(r.rel_type))
+      .map((r: any) => ({
+        id: r.id,
+        rel_type: r.rel_type,
+        src_doc_id: r.src_doc_id,
+        effective_date: r.effective_date,
+        doc_effective_date: r.reg_documents?.effective_date,
+        evidence_span: r.evidence_span,
+      }));
+
     let evalStatus = "in_force";
     try {
-      evalStatus = statusOn(doc.id, asOf).status;
+      evalStatus = evaluateStatusInMemory(doc, incomingRels, asOf).status;
     } catch {
       evalStatus = "in_force";
     }
@@ -30,18 +54,7 @@ export async function GET(request: Request) {
     };
   });
 
-  // Fetch all relations as edges
-  const rels = db.prepare(`
-    SELECT r.*,
-           src.rbi_ref as src_ref,
-           tgt.rbi_ref as tgt_ref
-    FROM reg_relations r
-    JOIN reg_documents src ON r.src_doc_id = src.id
-    LEFT JOIN reg_documents tgt ON r.target_doc_id = tgt.id
-    WHERE r.target_doc_id IS NOT NULL
-  `).all() as any[];
-
-  const edges = rels.map((r) => ({
+  const edges = rels.map((r: any) => ({
     id: r.id,
     source: r.src_doc_id,
     target: r.target_doc_id,
@@ -60,4 +73,3 @@ export async function GET(request: Request) {
     edges,
   });
 }
-

@@ -1,9 +1,15 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["better-sqlite3", "pdfjs-dist"],
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
+  serverExternalPackages: ["pdfjs-dist"],
   experimental: {
     agentFeedback: true,
+    cpus: 1,
+    workerThreads: false,
   },
   cacheComponents: true,
   partialPrefetching: true,

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 import { appendAuditEntry } from "@/src/server/audit/chain";
 
 export async function PATCH(
@@ -15,14 +15,17 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare(`
-    UPDATE reg_relations
-    SET status = ?
-    WHERE id = ?
-  `).run(status, id);
+  const supabase = getSupabase();
+  const { error } = await supabase
+    .from("reg_relations")
+    .update({ status })
+    .eq("id", id);
 
-  appendAuditEntry({
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  await appendAuditEntry({
     actorName,
     actorRole,
     action: "RELATION_STATUS_UPDATED",
@@ -33,4 +36,3 @@ export async function PATCH(
 
   return NextResponse.json({ success: true, id, status });
 }
-

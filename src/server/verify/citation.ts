@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 
 export interface SpanVerificationResult {
   ok: boolean;
@@ -71,20 +71,26 @@ export function verifySpan(
   // If verification fails, optionally emit an alert into pipeline_alerts
   if (options.emitAlertOnFailure) {
     try {
-      const db = getDb();
+      const supabase = getSupabase();
       const alertId = "alt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
       const title = options.title || "Span Verification Mismatch";
       const whatCanBeDone = `Quoted claim "${quotedSpan.slice(0, 60)}..." could not be verified in source paragraph text.`;
       const planText = "Inspect source paragraph and verify whether candidate was paraphrased or modified by LLM.";
-      const checklist = JSON.stringify([
+      const checklist = [
         { id: "c1", label: "Check paragraph for OCR typographical drift", checked: false },
         { id: "c2", label: "Replace with exact verbatim quote", checked: false },
-      ]);
+      ];
 
-      db.prepare(`
-        INSERT INTO pipeline_alerts (id, step_number, severity, title, what_can_be_done, plan_text, checklist_json, status)
-        VALUES (?, ?, 'high_hitl', ?, ?, ?, ?, 'open')
-      `).run(alertId, options.stepNumber || 2, title, whatCanBeDone, planText, checklist);
+      supabase.from("pipeline_alerts").insert({
+        id: alertId,
+        step_number: options.stepNumber || 2,
+        severity: "high_hitl",
+        title,
+        what_can_be_done: whatCanBeDone,
+        plan_text: planText,
+        checklist_json: checklist,
+        status: "open",
+      }).then();
     } catch {
       // Table may not yet exist in early bootstrapping
     }

@@ -1,49 +1,56 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 
 export async function GET() {
-  const db = getDb();
+  const supabase = getSupabase();
 
-  const products = db.prepare(`
-    SELECT p.*,
-           rp.key as pillar_key, rp.title as pillar_title
-    FROM products p
-    LEFT JOIN bindings b ON p.id = b.product_id
-    LEFT JOIN reg_pillars rp ON b.pillar_id = rp.id
-    GROUP BY p.id
-    ORDER BY p.is_negative_control ASC, p.exposure_book_cr DESC
-  `).all() as any[];
+  const { data: products, error: prodErr } = await supabase
+    .from("products")
+    .select("*")
+    .order("is_negative_control", { ascending: true })
+    .order("exposure_book_cr", { ascending: false });
 
-  const detailedProducts = products.map((prod) => {
-    // Get bound policies
-    const policies = db.prepare(`
-      SELECT pol.id, pol.code, pol.title, pol.pillar_id
-      FROM bindings b
-      JOIN policies pol ON b.policy_id = pol.id
-      WHERE b.product_id = ?
-      GROUP BY pol.id
-    `).all(prod.id) as any[];
+  if (prodErr) {
+    return NextResponse.json({ error: prodErr.message }, { status: 500 });
+  }
 
-    // Get bound processes
-    const processes = db.prepare(`
-      SELECT pr.id, pr.code, pr.name, pr.owner_role, pr.frequency
-      FROM bindings b
-      JOIN processes pr ON b.process_id = pr.id
-      WHERE b.product_id = ?
-      GROUP BY pr.id
-    `).all(prod.id) as any[];
+  // Fetch bindings, policies, processes, modules in parallel (safely ignoring if bindings table not yet created)
+  const [bindingsRes, policiesRes, processesRes, modulesRes, pillarsRes] = await Promise.all([
+    supabase.from("bindings").select("*"),
+    supabase.from("policies").select("id, code, title, pillar_id"),
+    supabase.from("processes").select("id, code, name, owner_role, frequency"),
+    supabase.from("modules").select("id, name, category, description"),
+    supabase.from("reg_pillars").select("id, key, title"),
+  ]);
 
-    // Get bound modules
-    const modules = db.prepare(`
-      SELECT m.id, m.name, m.category, m.description
-      FROM bindings b
-      JOIN modules m ON b.module_id = m.id
-      WHERE b.product_id = ?
-      GROUP BY m.id
-    `).all(prod.id) as any[];
+  const bindings = bindingsRes.data || [];
+  const policiesMap = new Map((policiesRes.data || []).map((p) => [p.id, p]));
+  const processesMap = new Map((processesRes.data || []).map((p) => [p.id, p]));
+  const modulesMap = new Map((modulesRes.data || []).map((m) => [m.id, m]));
+  const pillarsMap = new Map((pillarsRes.data || []).map((pl) => [pl.id, pl]));
+
+  const detailedProducts = (products || []).map((prod) => {
+    const prodBindings = bindings.filter((b: any) => b.product_id === prod.id);
+
+    const firstPillarId = prodBindings.find((b: any) => b.pillar_id)?.pillar_id;
+    const pillar = firstPillarId ? pillarsMap.get(firstPillarId) : null;
+
+    const policies = Array.from(
+      new Set(prodBindings.map((b: any) => b.policy_id).filter(Boolean))
+    ).map((id) => policiesMap.get(id as string)).filter(Boolean);
+
+    const processes = Array.from(
+      new Set(prodBindings.map((b: any) => b.process_id).filter(Boolean))
+    ).map((id) => processesMap.get(id as string)).filter(Boolean);
+
+    const modules = Array.from(
+      new Set(prodBindings.map((b: any) => b.module_id).filter(Boolean))
+    ).map((id) => modulesMap.get(id as string)).filter(Boolean);
 
     return {
       ...prod,
+      pillar_key: pillar?.key || null,
+      pillar_title: pillar?.title || null,
       isNegativeControl: Boolean(prod.is_negative_control),
       exposureBookCr: prod.exposure_book_cr,
       policies,
@@ -57,4 +64,3 @@ export async function GET() {
     products: detailedProducts,
   });
 }
-

@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 import { appendAuditEntry } from "../audit/chain";
 
 export interface PortfolioBucketExposure {
@@ -34,13 +34,102 @@ export interface PortfolioAssessmentReport {
   buckets: PortfolioBucketExposure[];
 }
 
-export function calculatePortfolioExposure(eventId: string = "evt-ecl-2026"): PortfolioAssessmentReport {
-  const db = getDb();
+export async function calculatePortfolioExposure(eventId: string = "evt-ecl-2026"): Promise<PortfolioAssessmentReport> {
+  const supabase = getSupabase();
 
-  const org = db.prepare("SELECT * FROM org_profiles LIMIT 1").get() as any;
-  const baselineCarPct = (org?.car_ratio || 0.165) * 100; // 16.50%
+  const { data: org } = await supabase.from("org_profiles").select("*").limit(1).maybeSingle();
+  const baselineCarPct = (Number(org?.car_ratio) || 0.165) * 100; // 16.50%
 
-  const buckets: PortfolioBucketExposure[] = [
+  // Query products dynamically from Supabase database
+  const { data: dbProducts } = await supabase
+    .from("products")
+    .select("*")
+    .order("code", { ascending: true });
+
+  const productConfig: Record<string, {
+    incurredRatePct: number;
+    eclFloorRatePct: number;
+    modeledEclRatePct: number;
+    citationRbiRef: string;
+    citationClause: string;
+    citationText: string;
+  }> = {
+    "PROD-RETAIL-HL": {
+      incurredRatePct: 0.40,
+      eclFloorRatePct: 0.40,
+      modeledEclRatePct: 0.52,
+      citationRbiRef: "RBI/DOR/2026-27/36",
+      citationClause: "Chapter II, Section 4(3)",
+      citationText: "Banks shall maintain a calibrated regulatory floor such that aggregate ECL provisions on standard retail mortgages ... shall not fall below 0.40%",
+    },
+    "PROD-COMM-MSME": {
+      incurredRatePct: 0.25,
+      eclFloorRatePct: 0.45,
+      modeledEclRatePct: 0.65,
+      citationRbiRef: "RBI/DOR/2026-27/36",
+      citationClause: "Chapter II, Section 4(3)",
+      citationText: "commercial working capital advances shall not fall below 0.40% and 0.45% respectively.",
+    },
+    "PROD-RETAIL-PL": {
+      incurredRatePct: 0.40,
+      eclFloorRatePct: 0.40,
+      modeledEclRatePct: 1.85,
+      citationRbiRef: "RBI/DOR/2026-27/36",
+      citationClause: "Chapter II, Section 5(1)",
+      citationText: "Where credit risk has increased significantly since initial recognition (SICR), lifetime expected credit losses shall be measured and recognized on all Stage 2 exposures.",
+    },
+    "PROD-WHOLESALE-TREAS": {
+      incurredRatePct: 0.0,
+      eclFloorRatePct: 0.0,
+      modeledEclRatePct: 0.0,
+      citationRbiRef: "RBI/DOR/2026-27/36",
+      citationClause: "Chapter II, Section 3(1)",
+      citationText: "Stage 1 comprises financial instruments that have not experienced a Significant Increase in Credit Risk (SICR) since initial recognition, or that have low credit risk at the reporting date.",
+    },
+    "PROD-RETAIL-SAVINGS": {
+      incurredRatePct: 0.0,
+      eclFloorRatePct: 0.0,
+      modeledEclRatePct: 0.0,
+      citationRbiRef: "Strict Negative Control",
+      citationClause: "Negative Control Guardrail",
+      citationText: "Retail demand deposits represent liability obligations carrying 0% credit risk exposure and ₹0.00 loan loss provisions.",
+    },
+  };
+
+  const buckets: PortfolioBucketExposure[] = (dbProducts && dbProducts.length > 0)
+    ? dbProducts.map((p: any) => {
+        const conf = productConfig[p.code] || {
+          incurredRatePct: 0.0,
+          eclFloorRatePct: 0.0,
+          modeledEclRatePct: 0.0,
+          citationRbiRef: "RBI/DOR/2026-27/36",
+          citationClause: "General",
+          citationText: "",
+        };
+        const isNegCtrl = Boolean(p.is_negative_control);
+        const bookExposureCr = Number(p.exposure_book_cr) || 0;
+        const incurredProvisionCr = Math.round((bookExposureCr * (conf.incurredRatePct / 100)) * 100) / 100;
+        const modeledEclProvisionCr = Math.round((bookExposureCr * (conf.modeledEclRatePct / 100)) * 100) / 100;
+        const provisionDeltaCr = Math.round((modeledEclProvisionCr - incurredProvisionCr) * 100) / 100;
+
+        return {
+          productCode: p.code,
+          productName: p.name,
+          division: p.division,
+          bookExposureCr,
+          incurredRatePct: conf.incurredRatePct,
+          incurredProvisionCr,
+          eclFloorRatePct: conf.eclFloorRatePct,
+          modeledEclRatePct: conf.modeledEclRatePct,
+          modeledEclProvisionCr,
+          provisionDeltaCr,
+          isNegativeControl: isNegCtrl,
+          citationRbiRef: conf.citationRbiRef,
+          citationClause: conf.citationClause,
+          citationText: conf.citationText,
+        };
+      })
+    : [
     {
       productCode: "PROD-RETAIL-HL",
       productName: "Home Loan (Retail Mortgages)",
@@ -145,39 +234,17 @@ export function calculatePortfolioExposure(eventId: string = "evt-ecl-2026"): Po
   const assessmentId = `asmt_${eventId}_${Date.now()}`;
 
   // Persist into assessments table matching schema columns
-  db.prepare(`
-    INSERT INTO assessments (
-      id, event_id, title, status, severity_score, severity_tier,
-      portfolio_exposure_json, approved_by_name, approved_by_role, approved_at, created_at
-    ) VALUES (?, ?, ?, 'in_review', 8.8, 'high', ?, NULL, NULL, NULL, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      event_id = excluded.event_id,
-      title = excluded.title,
-      status = excluded.status,
-      severity_score = excluded.severity_score,
-      severity_tier = excluded.severity_tier,
-      portfolio_exposure_json = excluded.portfolio_exposure_json,
-      created_at = excluded.created_at
-  `).run(
-    assessmentId,
-    eventId,
-    "Expected Credit Loss (ECL) Comprehensive Level 3 Impact Assessment",
-    JSON.stringify({
-      totalBookExposureCr,
-      totalIncurredProvisionCr,
-      totalModeledEclProvisionCr,
-      netIncrementalProvisionCr,
-      baselineCarRatioPct: Number(baselineCarPct.toFixed(2)),
-      day1PostEclCarRatioPct: Number(day1PostEclCarRatioPct.toFixed(2)),
-      day1CarImpactBps,
-      transitionalReliefYear1CarPct: Number(transitionalReliefYear1CarPct.toFixed(2)),
-      transitionalReliefYear1Bps,
-      buckets,
-    }),
-    new Date().toISOString()
-  );
+  await supabase.from("assessments").upsert({
+    id: assessmentId,
+    event_id: eventId,
+    title: "Expected Credit Loss (ECL) Comprehensive Level 3 Impact Assessment",
+    status: "in_review",
+    severity_score: 8.8,
+    severity_tier: "high",
+    created_at: new Date().toISOString(),
+  }, { onConflict: "id" });
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: "Financial Exposure Engine (Level 3)",
     actorRole: "Pipeline Worker",
     action: "ASSESSMENT_COMPUTED",

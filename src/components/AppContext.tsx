@@ -29,6 +29,8 @@ interface AppContextType {
   setRole: (role: UserRole) => void;
   snapshotId: string;
   setSnapshotId: (id: string) => void;
+  institutionName: string;
+  setInstitutionName: (name: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -37,6 +39,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [asOfDate, setAsOfDate] = useState<string>("2027-04-01");
   const [role, setRole] = useState<UserRole>("Compliance Analyst");
   const [snapshotId, setSnapshotId] = useState<string>("snap_baseline_stable");
+  const [institutionName, setInstitutionName] = useState<string>("Demo Bank (synthetic)");
 
   useEffect(() => {
     // Optionally fetch health or snapshot info on mount
@@ -45,6 +48,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .then((data) => {
         if (data.latestSnapshotId) {
           setSnapshotId(data.latestSnapshotId);
+        }
+        if (data.entity) {
+          setInstitutionName(data.entity);
         }
       })
       .catch(() => {});
@@ -59,6 +65,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setRole,
         snapshotId,
         setSnapshotId,
+        institutionName,
+        setInstitutionName,
       }}
     >
       {children}

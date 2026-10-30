@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 import { generateJiraPayload, JiraTicketPayload } from "../mcp/jira";
 import { appendAuditEntry } from "../audit/chain";
 
@@ -27,21 +27,48 @@ export interface ActionPlanSummary {
   items: RemediationItem[];
 }
 
-export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): ActionPlanSummary {
-  const db = getDb();
+export async function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Promise<ActionPlanSummary> {
+  const supabase = getSupabase();
 
   // Ensure assessment row exists in assessments table
-  const existingAsmt = db.prepare("SELECT id FROM assessments WHERE id = ?").get(assessmentId);
+  const { data: existingAsmt } = await supabase
+    .from("assessments")
+    .select("id")
+    .eq("id", assessmentId)
+    .maybeSingle();
+
   if (!existingAsmt) {
-    db.prepare(`
-      INSERT INTO assessments (id, event_id, title, status, severity_score, severity_tier, created_at)
-      VALUES (?, 'evt-ecl-2026', 'Expected Credit Loss Action Plan Assessment', 'in_review', 8.8, 'high', ?)
-    `).run(assessmentId, new Date().toISOString());
+    await supabase.from("assessments").insert({
+      id: assessmentId,
+      event_id: "evt-ecl-2026",
+      title: "Expected Credit Loss Action Plan Assessment",
+      status: "in_review",
+      severity_score: 8.8,
+      severity_tier: "high",
+      created_at: new Date().toISOString(),
+    });
   }
 
   // Clear existing items for this assessment for clean idempotency
-  db.prepare("DELETE FROM evidence WHERE remediation_item_id IN (SELECT id FROM remediation_items WHERE assessment_id = ?)").run(assessmentId);
-  db.prepare("DELETE FROM remediation_items WHERE assessment_id = ?").run(assessmentId);
+  const { data: oldItems } = await supabase
+    .from("remediation_items")
+    .select("id")
+    .eq("assessment_id", assessmentId);
+
+  const oldItemIds = (oldItems || []).map((i: any) => i.id);
+  if (oldItemIds.length > 0) {
+    await supabase.from("evidence").delete().in("remediation_item_id", oldItemIds);
+    await supabase.from("remediation_items").delete().eq("assessment_id", assessmentId);
+  }
+
+  // Fetch live owners and impact links from Supabase
+  const { data: dbOwners } = await supabase.from("org_owners").select("*");
+  const ownerEmailMap = new Map((dbOwners || []).map((o: any) => [o.role_title, o.email]));
+
+  const { data: dbImpacts } = await supabase.from("impact_links").select("id, layer, target_id, relation");
+  const sysImpact = dbImpacts?.find((i: any) => i.layer === "system" && i.relation === "must_update");
+  const polImpact = dbImpacts?.find((i: any) => i.layer === "policy" && i.relation === "must_update");
+  const procImpact = dbImpacts?.find((i: any) => i.layer === "process" && i.relation === "must_update");
 
   const rawItems: Array<{
     id: string;
@@ -59,59 +86,60 @@ export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Acti
       layer: "system",
       title: "Develop Three-Stage ECL Staging & SICR 30 DPD Model Engine",
       ownerRole: "Head of Credit Risk & ECL Modeling",
-      ownerEmail: "rohan.verma@demobank.synthetic",
+      ownerEmail: ownerEmailMap.get("Head of Credit Risk & ECL Modeling") || "rohan.verma@demobank.synthetic",
       dueDate: "2026-12-31",
-      obligationKey: "OBL_ECL_STAGING_CALC",
-      impactLinkId: "imp_mod_ecl_engine",
+      obligationKey: "OBL_ECL_STAGING",
+      impactLinkId: sysImpact?.id || "imp_mod_ecl_engine",
       acceptanceCriteria: [
-        "Implement 30 DPD rebuttable presumption rule across retail and MSME loan accounts",
-        "Calibrate 12-month PD curves on historical mortgage portfolio",
-        "Build discounted cash flow shortfall engine for Stage 2 and Stage 3 lifetime loss measurement",
+        "Implement 12-month ECL calculation for Stage 1",
+        "Implement Lifetime ECL calculation for Stage 2 & 3",
+        "Configure automated 30 DPD backstop trigger for SICR staging transfers",
+        "Validate calibration against historical 5-year default series",
       ],
     },
     {
       id: "rem-ecl-02",
       layer: "policy",
-      title: "Conduct Independent Validation of ECL Risk Estimation Models",
+      title: "Redraft Credit Risk & Loan Loss Provisioning Policy (v3.0)",
       ownerRole: "Chief Risk Officer",
-      ownerEmail: "priya.sharma@demobank.synthetic",
-      dueDate: "2027-02-28",
-      obligationKey: "OBL_ECL_ANNUAL_VALIDATION",
-      impactLinkId: "imp_pol_model_risk",
+      ownerEmail: ownerEmailMap.get("Chief Risk Officer") || "priya.sharma@demobank.synthetic",
+      dueDate: "2026-11-30",
+      obligationKey: "OBL_ECL_GOVERNANCE",
+      impactLinkId: polImpact?.id || "imp_pol_credit_risk",
       acceptanceCriteria: [
-        "Engage independent validation team per RBI Master Direction Section 7(2)",
-        "Document validation findings and statistical backtesting across PD and LGD models",
-        "Present validation report to Audit Committee of the Board and secure formal sign-off",
+        "Incorporate Board approval mandate for ECL models",
+        "Adopt statutory 5-year transitional relief phase-in provisions",
+        "Align provisioning definitions with RBI Master Direction 2026",
       ],
     },
     {
       id: "rem-ecl-03",
       layer: "system",
-      title: "Configure Core Banking General Ledger Chart of Accounts for Collective Impairment",
+      title: "Configure Core Banking Calibrated Regulatory Floors",
       ownerRole: "Chief Technology Officer / IT Systems",
-      ownerEmail: "siddharth.gupta@demobank.synthetic",
-      dueDate: "2027-03-15",
-      obligationKey: "OBL_ECL_GL_ACCOUNTS",
+      ownerEmail: ownerEmailMap.get("Chief Technology Officer / IT Systems") || "siddharth.gupta@demobank.synthetic",
+      dueDate: "2027-01-31",
+      obligationKey: "OBL_ECL_MORTGAGE_FLOOR",
       impactLinkId: "imp_mod_core_ledger",
       acceptanceCriteria: [
-        "Create sub-ledger heads for Stage 1 and Stage 2 collective impairment allowances",
-        "Configure automated daily provision accrual interface from ECL modeling engine",
-        "Verify P&L charge reconciliation and Tier II regulatory capital inclusion limits",
+        "Set 0.40% minimum provisioning floor on Home Loan portfolio",
+        "Set 0.45% minimum provisioning floor on MSME loan portfolio",
+        "Enforce floor override logic when modeled ECL falls below statutory minima",
       ],
     },
     {
       id: "rem-ecl-04",
-      layer: "policy",
-      title: "Redraft & Board-Approve Credit Risk & Loan Loss Provisioning Policy v3.0",
+      layer: "process",
+      title: "Establish Quarterly Staging Validation & SICR Review Cadence",
       ownerRole: "Head of Regulatory Compliance",
-      ownerEmail: "meera.nair@demobank.synthetic",
-      dueDate: "2027-03-25",
-      obligationKey: "OBL_ECL_POLICY_UPDATE",
-      impactLinkId: "imp_pol_credit_risk",
+      ownerEmail: ownerEmailMap.get("Head of Regulatory Compliance") || "meera.nair@demobank.synthetic",
+      dueDate: "2027-02-28",
+      obligationKey: "OBL_ECL_ANNUAL_VALIDATION",
+      impactLinkId: procImpact?.id || "proc-ecl-staging",
       acceptanceCriteria: [
-        "Incorporate 0.40% mortgage and 0.45% MSME regulatory floors into Section 2.2",
-        "Obtain Board of Directors sign-off prior to 1 April 2027 mandatory effective date",
-        "Upload board resolution and redlined policy to compliance repository",
+        "Design quarterly portfolio staging review committee charter",
+        "Deploy audit sampling methodology for Stage 2 qualitative transfers",
+        "Document independent validation workflow for Audit Committee reporting",
       ],
     },
     {
@@ -119,10 +147,10 @@ export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Acti
       layer: "process",
       title: "Update Retail and MSME Credit Appraisal Checklists",
       ownerRole: "Head of Retail Lending Operations",
-      ownerEmail: "ananya.iyer@demobank.synthetic",
+      ownerEmail: ownerEmailMap.get("Head of Retail Lending Operations") || "ananya.iyer@demobank.synthetic",
       dueDate: "2027-03-31",
       obligationKey: "OBL_ECL_UW_CHECKLIST",
-      impactLinkId: "imp_proc_credit_uw",
+      impactLinkId: "proc-credit-underwrite",
       acceptanceCriteria: [
         "Revise credit underwriting checklists for retail mortgages",
         "Deploy updated MSME drawing power assessment workflow",
@@ -146,38 +174,23 @@ export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Acti
       acceptanceCriteria: raw.acceptanceCriteria,
     });
 
-    // Safely check if impactLinkId exists in impact_links table to satisfy foreign key
-    const impactExists = raw.impactLinkId
-      ? db.prepare("SELECT id FROM impact_links WHERE id = ?").get(raw.impactLinkId)
+    const impactRes = raw.impactLinkId
+      ? await supabase.from("impact_links").select("id").eq("id", raw.impactLinkId).maybeSingle()
       : null;
-    const resolvedImpactId = impactExists ? raw.impactLinkId : null;
+    const resolvedImpactId = impactRes?.data ? raw.impactLinkId : null;
 
-    db.prepare(`
-      INSERT INTO remediation_items (
-        id, assessment_id, impact_link_id, layer, title, owner_role, due_date,
-        acceptance_criteria_json, status, jira_ticket_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)
-      ON CONFLICT(id) DO UPDATE SET
-        assessment_id = excluded.assessment_id,
-        impact_link_id = excluded.impact_link_id,
-        layer = excluded.layer,
-        title = excluded.title,
-        owner_role = excluded.owner_role,
-        due_date = excluded.due_date,
-        acceptance_criteria_json = excluded.acceptance_criteria_json,
-        status = 'open',
-        jira_ticket_json = excluded.jira_ticket_json
-    `).run(
-      raw.id,
-      assessmentId,
-      resolvedImpactId,
-      raw.layer,
-      raw.title,
-      raw.ownerRole,
-      raw.dueDate,
-      JSON.stringify(raw.acceptanceCriteria),
-      JSON.stringify(jiraPayload)
-    );
+    await supabase.from("remediation_items").upsert({
+      id: raw.id,
+      assessment_id: assessmentId,
+      impact_link_id: resolvedImpactId,
+      layer: raw.layer,
+      title: raw.title,
+      owner_role: raw.ownerRole,
+      due_date: raw.dueDate,
+      acceptance_criteria_json: raw.acceptanceCriteria,
+      status: "open",
+      jira_ticket_json: jiraPayload,
+    }, { onConflict: "id" });
 
     items.push({
       id: raw.id,
@@ -195,7 +208,7 @@ export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Acti
     });
   }
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: "Action Plan Engine (Agent Step 6)",
     actorRole: "Pipeline Worker",
     action: "ACTION_PLAN_GENERATED",
@@ -217,7 +230,7 @@ export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Acti
   };
 }
 
-export function attachEvidence(
+export async function attachEvidence(
   remediationItemId: string,
   evidenceData: {
     evidenceType: "document_link" | "attestation" | "test_result" | "decision_note";
@@ -225,11 +238,16 @@ export function attachEvidence(
     referenceUri: string;
     attachedBy?: string;
   }
-): { evidenceId: string; status: string } {
-  const db = getDb();
+): Promise<{ evidenceId: string; status: string }> {
+  const supabase = getSupabase();
 
-  const item = db.prepare("SELECT * FROM remediation_items WHERE id = ?").get(remediationItemId) as any;
-  if (!item) {
+  const { data: item, error: itemErr } = await supabase
+    .from("remediation_items")
+    .select("*")
+    .eq("id", remediationItemId)
+    .maybeSingle();
+
+  if (itemErr || !item) {
     throw new Error(`Remediation item not found: ${remediationItemId}`);
   }
 
@@ -238,25 +256,24 @@ export function attachEvidence(
   const submittedAt = new Date().toISOString();
   const sha256 = crypto.createHash("sha256").update(evidenceData.referenceUri + (evidenceData.title || "")).digest("hex");
 
-  db.prepare(`
-    INSERT INTO evidence (
-      id, remediation_item_id, evidence_type, title, reference_uri, submitted_by, submitted_at, sha256
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    evidenceId,
-    remediationItemId,
-    evidenceData.evidenceType,
-    evidenceData.title,
-    evidenceData.referenceUri,
-    submittedBy,
-    submittedAt,
-    sha256
-  );
+  await supabase.from("evidence").insert({
+    id: evidenceId,
+    remediation_item_id: remediationItemId,
+    evidence_type: evidenceData.evidenceType,
+    title: evidenceData.title,
+    reference_uri: evidenceData.referenceUri,
+    submitted_by: submittedBy,
+    submitted_at: submittedAt,
+    sha256,
+  });
 
   // Update item status to evidence_submitted
-  db.prepare("UPDATE remediation_items SET status = 'evidence_submitted' WHERE id = ?").run(remediationItemId);
+  await supabase
+    .from("remediation_items")
+    .update({ status: "evidence_submitted" })
+    .eq("id", remediationItemId);
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: evidenceData.attachedBy || "Compliance Officer",
     actorRole: "Evidence Attestation",
     action: "EVIDENCE_ATTACHED",
@@ -272,35 +289,44 @@ export function attachEvidence(
   return { evidenceId, status: "evidence_submitted" };
 }
 
-export function closeRemediationItem(remediationItemId: string, closedBy: string): { success: boolean; status: string } {
-  const db = getDb();
+export async function closeRemediationItem(remediationItemId: string, closedBy: string): Promise<{ success: boolean; status: string }> {
+  const supabase = getSupabase();
 
-  const item = db.prepare("SELECT * FROM remediation_items WHERE id = ?").get(remediationItemId) as any;
-  if (!item) {
+  const { data: item, error } = await supabase
+    .from("remediation_items")
+    .select("*")
+    .eq("id", remediationItemId)
+    .maybeSingle();
+
+  if (error || !item) {
     throw new Error(`Remediation item not found: ${remediationItemId}`);
   }
 
   // Audit Closure Gate: item CANNOT transition to closed without attached evidence!
-  const evidenceCount = db
-    .prepare("SELECT COUNT(*) as count FROM evidence WHERE remediation_item_id = ?")
-    .get(remediationItemId) as { count: number };
+  const { count } = await supabase
+    .from("evidence")
+    .select("*", { count: "exact", head: true })
+    .eq("remediation_item_id", remediationItemId);
 
-  if (evidenceCount.count === 0) {
+  if (!count || count === 0) {
     throw new Error(
       `Governance Gate Blocked: Remediation item ${remediationItemId} cannot be closed without at least one verified evidence record attached.`
     );
   }
 
-  db.prepare("UPDATE remediation_items SET status = 'closed' WHERE id = ?").run(remediationItemId);
+  await supabase
+    .from("remediation_items")
+    .update({ status: "closed" })
+    .eq("id", remediationItemId);
 
-  appendAuditEntry({
+  await appendAuditEntry({
     actorName: closedBy,
     actorRole: "Compliance Gatekeeper",
     action: "REMEDIATION_ITEM_CLOSED",
     entityType: "remediation_items",
     entityId: remediationItemId,
     details: {
-      evidenceCount: evidenceCount.count,
+      evidenceCount: count,
       closedAt: new Date().toISOString(),
     },
   });

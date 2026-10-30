@@ -1,39 +1,47 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 
 export async function GET() {
-  const db = getDb();
+  const supabase = getSupabase();
 
-  const policies = db.prepare(`
-    SELECT pol.*, rp.title as pillar_title
-    FROM policies pol
-    LEFT JOIN reg_pillars rp ON pol.pillar_id = rp.id
-    ORDER BY pol.code ASC
-  `).all() as any[];
+  const { data: policies, error: polErr } = await supabase
+    .from("policies")
+    .select("*, reg_pillars(title)")
+    .order("code", { ascending: true });
 
-  const detailedPolicies = policies.map((pol) => {
-    const versions = db.prepare(`
-      SELECT id, version_label, effective_date, status, redline_diff_summary
-      FROM policy_versions
-      WHERE policy_id = ?
-      ORDER BY effective_date ASC, version_label ASC
-    `).all(pol.id) as any[];
+  if (polErr) {
+    return NextResponse.json({ error: polErr.message }, { status: 500 });
+  }
 
-    // Get bound products
-    const boundProducts = db.prepare(`
-      SELECT p.id, p.code, p.name, p.is_negative_control
-      FROM bindings b
-      JOIN products p ON b.product_id = p.id
-      WHERE b.policy_id = ?
-      GROUP BY p.id
-    `).all(pol.id) as any[];
+  // Fetch policy_versions, bindings, and products
+  const [versionsRes, bindingsRes, productsRes] = await Promise.all([
+    supabase
+      .from("policy_versions")
+      .select("id, policy_id, version_label, effective_date, status, redline_diff_summary")
+      .order("effective_date", { ascending: true })
+      .order("version_label", { ascending: true }),
+    supabase.from("bindings").select("*"),
+    supabase.from("products").select("id, code, name, is_negative_control"),
+  ]);
+
+  const allVersions = versionsRes.data || [];
+  const bindings = bindingsRes.data || [];
+  const productsMap = new Map((productsRes.data || []).map((p) => [p.id, p]));
+
+  const detailedPolicies = (policies || []).map((pol: any) => {
+    const versions = allVersions.filter((v: any) => v.policy_id === pol.id);
+    const polBindings = bindings.filter((b: any) => b.policy_id === pol.id);
+
+    const boundProducts = Array.from(
+      new Set(polBindings.map((b: any) => b.product_id).filter(Boolean))
+    ).map((id) => productsMap.get(id as string)).filter(Boolean);
 
     return {
       id: pol.id,
       code: pol.code,
       title: pol.title,
       pillarId: pol.pillar_id,
-      pillarTitle: pol.pillar_title,
+      pillarTitle: pol.reg_pillars?.title || null,
       description: pol.description,
       provenance: pol.provenance,
       versions,
@@ -47,4 +55,3 @@ export async function GET() {
     policies: detailedPolicies,
   });
 }
-

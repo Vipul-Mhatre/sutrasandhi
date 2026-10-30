@@ -1,4 +1,4 @@
-import { getDb } from "../db/connection";
+import { getSupabase } from "../db/supabase";
 import { verifySpan, verifyNumbers } from "../verify/citation";
 import { appendAuditEntry } from "../audit/chain";
 
@@ -27,28 +27,43 @@ export interface StructuredObligation {
   provenance: string;
 }
 
-export function extractAndStoreObligations(): { totalExtracted: number; verifiedCount: number } {
-  const db = getDb();
+export async function extractAndStoreObligations(): Promise<{ totalExtracted: number; verifiedCount: number }> {
+  const supabase = getSupabase();
 
   // Clear existing dependent impact links and obligations cleanly for idempotency
   try {
-    db.prepare("DELETE FROM impact_links").run();
+    await supabase.from("impact_links").delete().neq("id", "");
   } catch {}
   try {
-    db.prepare("DELETE FROM obligations").run();
+    await supabase.from("obligations").delete().neq("id", "");
   } catch {}
 
   // Filter paragraphs with normative triggers: 'shall', 'must', 'required'
-  const normativeParas = db.prepare(`
-    SELECT p.id, p.doc_id, p.section_id, p.ref_path, p.text,
-           d.effective_date, d.rbi_ref
-    FROM reg_paragraphs p
-    JOIN reg_documents d ON p.doc_id = d.id
-    WHERE p.text LIKE '%shall%' OR p.text LIKE '%must%' OR p.text LIKE '%required%'
-  `).all() as any[];
+  const { data: paragraphs, error } = await supabase
+    .from("reg_paragraphs")
+    .select(`
+      id, doc_id, section_id, ref_path, text,
+      reg_documents!inner ( effective_date, rbi_ref )
+    `)
+    .or("text.ilike.%shall%,text.ilike.%must%,text.ilike.%required%");
+
+  if (error) {
+    throw new Error(`Failed to fetch paragraphs: ${error.message}`);
+  }
+
+  const normativeParas = (paragraphs || []).map((p: any) => ({
+    id: p.id,
+    doc_id: p.doc_id,
+    section_id: p.section_id,
+    ref_path: p.ref_path,
+    text: p.text,
+    effective_date: p.reg_documents?.effective_date,
+    rbi_ref: p.reg_documents?.rbi_ref,
+  }));
 
   let totalExtracted = 0;
   let verifiedCount = 0;
+  const obligationsToInsert: any[] = [];
 
   for (const para of normativeParas) {
     const text = para.text;
@@ -112,48 +127,33 @@ export function extractAndStoreObligations(): { totalExtracted: number; verified
     const key = `OBL_${para.doc_id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_${para.ref_path.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
     const oblId = `obl_${para.doc_id}_${para.id}`;
 
-    db.prepare(`
-      INSERT INTO obligations (
-        id, doc_id, section_id, para_id, obligation_key, modality, subject_role,
-        requirement_summary, parameters_json, applies_to, effective_from, deadline, repealed_on, quoted_span, is_verified, provenance
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 'official')
-      ON CONFLICT(id) DO UPDATE SET
-        doc_id = excluded.doc_id,
-        section_id = excluded.section_id,
-        para_id = excluded.para_id,
-        obligation_key = excluded.obligation_key,
-        modality = excluded.modality,
-        subject_role = excluded.subject_role,
-        requirement_summary = excluded.requirement_summary,
-        parameters_json = excluded.parameters_json,
-        applies_to = excluded.applies_to,
-        effective_from = excluded.effective_from,
-        deadline = excluded.deadline,
-        repealed_on = excluded.repealed_on,
-        quoted_span = excluded.quoted_span,
-        is_verified = excluded.is_verified,
-        provenance = excluded.provenance
-    `).run(
-      oblId,
-      para.doc_id,
-      para.section_id,
-      para.id,
-      key,
+    obligationsToInsert.push({
+      id: oblId,
+      doc_id: para.doc_id,
+      section_id: para.section_id,
+      para_id: para.id,
+      obligation_key: key,
       modality,
-      subjectRole,
-      text.slice(0, 140) + "...",
-      JSON.stringify(parameters),
-      appliesTo,
-      para.effective_date,
-      repealedOn,
-      text,
-      isVerified ? 1 : 0
-    );
+      subject_role: subjectRole,
+      requirement_summary: text.slice(0, 140) + "...",
+      parameters_json: parameters,
+      applies_to: appliesTo,
+      effective_from: para.effective_date,
+      deadline: null,
+      repealed_on: repealedOn,
+      quoted_span: text,
+      is_verified: isVerified ? 1 : 0,
+      provenance: "official",
+    });
 
     totalExtracted++;
   }
 
-  appendAuditEntry({
+  if (obligationsToInsert.length > 0) {
+    await supabase.from("obligations").upsert(obligationsToInsert, { onConflict: "id" });
+  }
+
+  await appendAuditEntry({
     actorName: "Obligation Engine (Normative Extraction)",
     actorRole: "Pipeline Worker",
     action: "OBLIGATIONS_EXTRACTED",
@@ -164,4 +164,3 @@ export function extractAndStoreObligations(): { totalExtracted: number; verified
 
   return { totalExtracted, verifiedCount };
 }
-

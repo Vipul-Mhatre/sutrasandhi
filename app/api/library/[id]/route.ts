@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 
 function loadJsonFile(name: string): any | null {
   try {
@@ -18,41 +18,49 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const db = getDb();
+  const supabase = getSupabase();
 
-  const doc = db.prepare(`
-    SELECT d.*, p.title as pillar_title, p.key as pillar_key
-    FROM reg_documents d
-    JOIN reg_pillars p ON d.pillar_id = p.id
-    WHERE d.id = ? OR d.key = ?
-  `).get(id, id) as any;
+  const { data: doc, error: docErr } = await supabase
+    .from("reg_documents")
+    .select("*, reg_pillars(title, key)")
+    .or(`id.eq.${id},key.eq.${id}`)
+    .maybeSingle();
 
-  if (!doc) {
+  if (docErr || !doc) {
     return NextResponse.json({ error: "Document not found" }, { status: 404 });
   }
 
-  // Fetch chapters (cp1)
-  const chapters = db.prepare(`
-    SELECT * FROM reg_sections
-    WHERE doc_id = ? AND level = 'cp1'
-    ORDER BY ref_path ASC
-  `).all(doc.id) as any[];
+  // Format pillar info
+  doc.pillar_title = doc.reg_pillars?.title;
+  doc.pillar_key = doc.reg_pillars?.key;
+
+  // Fetch all sections and paragraphs for this doc in parallel
+  const [sectionsRes, parasRes] = await Promise.all([
+    supabase
+      .from("reg_sections")
+      .select("*")
+      .eq("doc_id", doc.id)
+      .order("ref_path", { ascending: true }),
+    supabase
+      .from("reg_paragraphs")
+      .select("*")
+      .eq("doc_id", doc.id)
+      .order("page", { ascending: true })
+      .order("char_start", { ascending: true }),
+  ]);
+
+  const allSections = sectionsRes.data || [];
+  const allParas = parasRes.data || [];
+
+  const chapters = allSections.filter((s: any) => s.level === "cp1");
 
   for (const chap of chapters) {
-    // Fetch sections (cp2)
-    const sections = db.prepare(`
-      SELECT * FROM reg_sections
-      WHERE doc_id = ? AND parent_section_id = ? AND level = 'cp2'
-      ORDER BY ref_path ASC
-    `).all(doc.id, chap.id) as any[];
+    const sections = allSections.filter(
+      (s: any) => s.level === "cp2" && s.parent_section_id === chap.id
+    );
 
     for (const sec of sections) {
-      // Fetch paragraphs
-      sec.paragraphs = db.prepare(`
-        SELECT * FROM reg_paragraphs
-        WHERE section_id = ?
-        ORDER BY page ASC, char_start ASC
-      `).all(sec.id);
+      sec.paragraphs = allParas.filter((p: any) => p.section_id === sec.id);
     }
 
     chap.sections = sections;
@@ -60,8 +68,7 @@ export async function GET(
 
   doc.chapters = chapters;
 
-  // Honest source verification: does the RBI source_url actually match this
-  // document, and is any paragraph grounded in genuine RBI PDF text?
+  // Honest source verification
   const sourceAudit = loadJsonFile("source-audit.json");
   const grounding = loadJsonFile("pdf-grounding.json");
   const auditItem = sourceAudit?.items?.find((i: any) => i.key === doc.id) || null;
@@ -80,4 +87,3 @@ export async function GET(
 
   return NextResponse.json({ document: doc });
 }
-

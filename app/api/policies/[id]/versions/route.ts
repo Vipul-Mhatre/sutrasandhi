@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 import { DirectedAcyclicGraph } from "@/src/server/graph/dag";
 
 export async function GET(
@@ -7,34 +7,58 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: policyId } = await params;
-  const db = getDb();
+  const supabase = getSupabase();
 
-  const policy = db.prepare("SELECT * FROM policies WHERE id = ?").get(policyId) as any;
-  if (!policy) {
+  const { data: policy, error: polErr } = await supabase
+    .from("policies")
+    .select("*")
+    .eq("id", policyId)
+    .maybeSingle();
+
+  if (polErr || !policy) {
     return NextResponse.json({ error: "Policy not found" }, { status: 404 });
   }
 
-  const versions = db.prepare(`
-    SELECT id, version_label, effective_date, status, redline_diff_summary
-    FROM policy_versions
-    WHERE policy_id = ?
-    ORDER BY effective_date ASC, version_label ASC
-  `).all(policyId) as any[];
+  const { data: versionsData } = await supabase
+    .from("policy_versions")
+    .select("id, version_label, effective_date, status, redline_diff_summary")
+    .eq("policy_id", policyId)
+    .order("effective_date", { ascending: true })
+    .order("version_label", { ascending: true });
 
-  // Get all edges between versions of this policy
-  const versionIds = versions.map((v) => v.id);
+  const versions = versionsData || [];
+  const versionIds = versions.map((v: any) => v.id);
+
   let edges: any[] = [];
+  let allSections: any[] = [];
+
   if (versionIds.length > 0) {
-    const placeholders = versionIds.map(() => "?").join(",");
-    edges = db.prepare(`
-      SELECT e.id, e.parent_version_id, e.child_version_id, e.edge_type,
-             pv_p.version_label as parent_label,
-             pv_c.version_label as child_label
-      FROM policy_version_edges e
-      JOIN policy_versions pv_p ON e.parent_version_id = pv_p.id
-      JOIN policy_versions pv_c ON e.child_version_id = pv_c.id
-      WHERE e.parent_version_id IN (${placeholders}) OR e.child_version_id IN (${placeholders})
-    `).all(...versionIds, ...versionIds) as any[];
+    const [edgesRes, sectionsRes] = await Promise.all([
+      supabase
+        .from("policy_version_edges")
+        .select(`
+          id, parent_version_id, child_version_id, edge_type,
+          parent:policy_versions!parent_version_id(version_label),
+          child:policy_versions!child_version_id(version_label)
+        `)
+        .or(`parent_version_id.in.(${versionIds.join(",")}),child_version_id.in.(${versionIds.join(",")})`),
+      supabase
+        .from("policy_sections")
+        .select("id, version_id, ref_path, heading, text_body, summary, level")
+        .in("version_id", versionIds)
+        .order("ref_path", { ascending: true }),
+    ]);
+
+    edges = (edgesRes.data || []).map((e: any) => ({
+      id: e.id,
+      parent_version_id: e.parent_version_id,
+      child_version_id: e.child_version_id,
+      edge_type: e.edge_type,
+      parent_label: e.parent?.version_label,
+      child_label: e.child?.version_label,
+    }));
+
+    allSections = sectionsRes.data || [];
   }
 
   // Construct DAG to check topology, parents, ancestors, LCA
@@ -44,24 +68,19 @@ export async function GET(
   }
   for (const e of edges) {
     try {
-      dag.addEdge(e.parent_label, e.child_label);
+      if (e.parent_label && e.child_label) {
+        dag.addEdge(e.parent_label, e.child_label);
+      }
     } catch {
       // Ignore cycle or duplicate
     }
   }
 
-  const enrichedVersions = versions.map((v) => {
+  const enrichedVersions = versions.map((v: any) => {
     const directParents = dag.directParents(v.version_label);
     const ancestors = dag.ancestors(v.version_label);
     const diffPair = directParents.length > 0 ? dag.directParentDiffPair(v.version_label) : null;
-
-    // Get sections for this version
-    const sections = db.prepare(`
-      SELECT id, ref_path, heading, text_body, summary, level
-      FROM policy_sections
-      WHERE version_id = ?
-      ORDER BY ref_path ASC
-    `).all(v.id) as any[];
+    const sections = allSections.filter((s: any) => s.version_id === v.id);
 
     return {
       ...v,
@@ -88,4 +107,3 @@ export async function GET(
     })),
   });
 }
-

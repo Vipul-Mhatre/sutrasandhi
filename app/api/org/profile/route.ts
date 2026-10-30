@@ -1,18 +1,24 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/src/server/db/connection";
+import { getSupabase } from "@/src/server/db/supabase";
 
 export async function GET() {
-  const db = getDb();
-  const profile = db.prepare("SELECT * FROM org_profiles LIMIT 1").get() as any;
+  const supabase = getSupabase();
+  const { data: profile, error } = await supabase
+    .from("org_profiles")
+    .select("*")
+    .limit(1)
+    .maybeSingle();
 
-  if (!profile) {
+  if (error || !profile) {
     return NextResponse.json({ error: "Organization profile not found" }, { status: 404 });
   }
 
-  const productsCount = db.prepare("SELECT COUNT(*) as c FROM products").get() as { c: number };
-  const processesCount = db.prepare("SELECT COUNT(*) as c FROM processes").get() as { c: number };
-  const policiesCount = db.prepare("SELECT COUNT(*) as c FROM policies").get() as { c: number };
-  const modulesCount = db.prepare("SELECT COUNT(*) as c FROM modules").get() as { c: number };
+  const [productsRes, processesRes, policiesRes, modulesRes] = await Promise.all([
+    supabase.from("products").select("*", { count: "exact", head: true }),
+    supabase.from("processes").select("*", { count: "exact", head: true }),
+    supabase.from("policies").select("*", { count: "exact", head: true }),
+    supabase.from("modules").select("*", { count: "exact", head: true }),
+  ]);
 
   return NextResponse.json({
     profile: {
@@ -21,11 +27,10 @@ export async function GET() {
       car_ratio: profile.car_ratio,
     },
     counts: {
-      products: productsCount.c,
-      processes: processesCount.c,
-      policies: policiesCount.c,
-      modules: modulesCount.c,
+      products: productsRes.count || 0,
+      processes: processesRes.count || 0,
+      policies: policiesRes.count || 0,
+      modules: modulesRes.count || 0,
     },
   });
 }
-
