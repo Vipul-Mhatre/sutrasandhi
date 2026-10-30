@@ -1,0 +1,451 @@
+[
+  {
+    "id": "pol-credit-risk",
+    "code": "POL-CREDIT-RISK",
+    "title": "Credit Risk & Loan Loss Provisioning Policy",
+    "pillar_id": "pil-irac-ecl",
+    "description": "Enterprise credit governance policy governing loan classification, provisioning calculation methodology, delinquency tracking, and capital reserve allocation across all lending products.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-cr-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "superseded",
+        "redline_diff_summary": "Initial baseline under incurred loss paradigm. Prescribes static standard asset provisioning rates: 0.40% for general commercial advances, 0.25% for direct agriculture and SME, 1.00% for CRE, and 2.00% for teaser loans.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-cr-v10-sec1",
+            "ref_path": "Section 1",
+            "heading": "Purpose, Scope and Governance",
+            "level": "cp1",
+            "summary": "Establishes institutional governance framework for credit provisioning and Board oversight.",
+            "text_body": "This Policy defines the Credit Risk and Loan Loss Provisioning standards for Demo Bank (synthetic). The Board of Directors shall annually review all provisioning allowances and credit underwriting thresholds in accordance with applicable Reserve Bank of India regulatory directives."
+          },
+          {
+            "id": "ps-cr-v10-sec2",
+            "ref_path": "Section 2.1",
+            "heading": "Standard Asset General Provisioning",
+            "level": "cp2",
+            "summary": "Prescribes statutory static percentage provisioning on performing loan books.",
+            "text_body": "The Bank shall maintain general provisions on standard assets on a quarterly basis at the following statutory rates:\n(a) Direct advances to agriculture and SME sectors at 0.25 per cent of funded exposure;\n(b) Commercial Real Estate (CRE) sector advances at 1.00 per cent of funded exposure;\n(c) Residential housing loans sanctioned at teaser rates at 2.00 per cent;\n(d) All other loans and commercial advances at 0.40 per cent.\nProvisions towards standard assets shall not be netted from gross advances but shall qualify as Tier II capital within prescribed regulatory limits."
+          },
+          {
+            "id": "ps-cr-v10-sec3",
+            "ref_path": "Section 2.2",
+            "heading": "Non-Performing Asset Classification and Incurred Loss Provisions",
+            "level": "cp2",
+            "summary": "90-day delinquency threshold and classification into Substandard, Doubtful, and Loss categories.",
+            "text_body": "Advances shall be classified as Non-Performing Assets (NPAs) when interest or principal instalment remains overdue for more than 90 days. Specific provisions shall be made: 15% for substandard assets, 25% to 100% for doubtful assets depending on security shortfall and vintage, and 100% for loss assets."
+          }
+        ]
+      },
+      {
+        "id": "pv-cr-v11",
+        "version_label": "v1.1",
+        "effective_date": "2025-11-28",
+        "status": "superseded",
+        "redline_diff_summary": "Interim update aligning policy definitions with Master Direction DOR.STR.REC.83./21.04.048/2025-26. Preserves incurred loss methodology while updating internal regulatory cross-references.",
+        "parents": [
+          {
+            "parent_version_id": "pv-cr-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-cr-v11-sec1",
+            "ref_path": "Section 1",
+            "heading": "Purpose, Scope and Governance",
+            "level": "cp1",
+            "summary": "Establishes institutional governance framework aligned with 2025 IRAC Master Direction.",
+            "text_body": "This Policy defines the Credit Risk and Loan Loss Provisioning standards for Demo Bank (synthetic). The Board of Directors shall annually review all provisioning allowances and credit underwriting thresholds in accordance with Reserve Bank of India Master Direction DOR.STR.REC.83./21.04.048/2025-26."
+          },
+          {
+            "id": "ps-cr-v11-sec2",
+            "ref_path": "Section 2.1",
+            "heading": "Standard Asset General Provisioning",
+            "level": "cp2",
+            "summary": "Statutory percentage provisioning on performing loan books under 2025 IRAC.",
+            "text_body": "The Bank shall maintain general provisions on standard assets on a quarterly basis in alignment with DOR.STR.REC.83./21.04.048/2025-26:\n(a) Direct advances to agriculture and SME sectors at 0.25 per cent of funded exposure;\n(b) Commercial Real Estate (CRE) sector advances at 1.00 per cent of funded exposure;\n(c) Residential housing loans sanctioned at teaser rates at 2.00 per cent;\n(d) All other loans and commercial advances at 0.40 per cent.\nProvisions towards standard assets shall not be netted from gross advances but shall qualify as Tier II capital within prescribed regulatory limits."
+          },
+          {
+            "id": "ps-cr-v11-sec3",
+            "ref_path": "Section 2.2",
+            "heading": "Non-Performing Asset Classification and Incurred Loss Provisions",
+            "level": "cp2",
+            "summary": "90-day delinquency threshold and classification into Substandard, Doubtful, and Loss categories.",
+            "text_body": "Advances shall be classified as Non-Performing Assets (NPAs) when interest or principal instalment remains overdue for more than 90 days. Specific provisions shall be made: 15% for substandard assets, 25% to 100% for doubtful assets depending on security shortfall and vintage, and 100% for loss assets."
+          }
+        ]
+      },
+      {
+        "id": "pv-cr-v20",
+        "version_label": "v2.0",
+        "effective_date": "2026-01-15",
+        "status": "superseded",
+        "redline_diff_summary": "Skip-version internal prototype branch derived from v1.0. Introduced preliminary three-stage ECL modeling concepts based on RBI Discussion Paper and draft guidance.",
+        "parents": [
+          {
+            "parent_version_id": "pv-cr-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-cr-v20-sec1",
+            "ref_path": "Section 1",
+            "heading": "Purpose, Scope and Staging Governance",
+            "level": "cp1",
+            "summary": "Early architectural shift towards forward-looking expected credit loss modeling.",
+            "text_body": "This Policy outlines Demo Bank's forward-looking credit risk management roadmap. The Bank establishes the Credit Risk Analytics Division to develop macroeconomic default models and three-stage impairment staging criteria."
+          },
+          {
+            "id": "ps-cr-v20-sec2",
+            "ref_path": "Section 2.1",
+            "heading": "Preliminary Three-Stage Credit Impairment Classification",
+            "level": "cp2",
+            "summary": "Experimental staging criteria: Stage 1 low risk, Stage 2 SICR (30 DPD), Stage 3 Default (90 DPD).",
+            "text_body": "Financial credit instruments shall be categorized into three stages of credit deterioration:\n(a) Stage 1: Instruments without significant risk increase since disbursement;\n(b) Stage 2: Instruments exhibiting Significant Increase in Credit Risk (SICR), with 30 days past due (DPD) acting as a primary rebuttable trigger;\n(c) Stage 3: Defaulted or credit-impaired assets under the 90 DPD norm."
+          },
+          {
+            "id": "ps-cr-v20-sec3",
+            "ref_path": "Section 2.2",
+            "heading": "Draft Expected Credit Loss Allowances",
+            "level": "cp2",
+            "summary": "Measurement of 12-month ECL for Stage 1 and Lifetime ECL for Stage 2.",
+            "text_body": "Allowances shall be estimated using internal statistical models combining Probability of Default (PD), Loss Given Default (LGD), and Exposure at Default (EAD):\n(a) Stage 1 assets shall recognize 12-month expected credit loss allowances;\n(b) Stage 2 assets shall recognize lifetime expected credit loss allowances."
+          }
+        ]
+      },
+      {
+        "id": "pv-cr-v30",
+        "version_label": "v3.0",
+        "effective_date": "2027-04-01",
+        "status": "approved",
+        "redline_diff_summary": "Multi-parent merge from v1.1 (governance baseline) and v2.0 (ECL analytics mechanics), fully aligned with Master Direction RBI/DOR/2026-27/36. Replaces static standard asset provisions with mandatory Stage 1/Stage 2 ECL while enforcing 0.40% and 0.45% minimum regulatory floors.",
+        "parents": [
+          {
+            "parent_version_id": "pv-cr-v11",
+            "edge_type": "merged_from"
+          },
+          {
+            "parent_version_id": "pv-cr-v20",
+            "edge_type": "merged_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-cr-v30-sec1",
+            "ref_path": "Section 1",
+            "heading": "Purpose, Scope and Board Oversight",
+            "level": "cp1",
+            "summary": "Mandatory governance framework under Reserve Bank of India Directions 2026 (RBI/DOR/2026-27/36).",
+            "text_body": "This Policy governs Credit Risk and Expected Credit Loss (ECL) Provisioning across all lending portfolios of Demo Bank (synthetic). The Board of Directors shall approve the Credit Loss Modeling and Staging Policy, validate internal rating systems annually, and oversee collective impairment disclosures in accordance with Reserve Bank of India Master Direction RBI/DOR/2026-27/36."
+          },
+          {
+            "id": "ps-cr-v30-sec2",
+            "ref_path": "Section 2.1",
+            "heading": "Three-Stage Credit Impairment and Staging Norms",
+            "level": "cp2",
+            "summary": "Classifies all standard and non-standard exposures into Stage 1, Stage 2 (SICR at 30 DPD), and Stage 3 (90 DPD).",
+            "text_body": "The Bank shall classify all loans, advances, commitments, and financial guarantees into three stages of credit impairment:\n(a) Stage 1 Exposures: Performing assets where credit risk has not increased significantly since initial recognition;\n(b) Stage 2 Exposures: Financial instruments with Significant Increase in Credit Risk (SICR), with contractual delinquency exceeding 30 days past due (DPD) serving as an irrefutable rebuttable presumption;\n(c) Stage 3 Exposures: Credit-impaired assets meeting the 90 days past due default norm."
+          },
+          {
+            "id": "ps-cr-v30-sec3",
+            "ref_path": "Section 2.2",
+            "heading": "ECL Measurement and Calibrated Regulatory Floors",
+            "level": "cp2",
+            "summary": "Mandates 12-month ECL for Stage 1, lifetime ECL for Stage 2, and enforces 0.40% and 0.45% regulatory floors.",
+            "text_body": "Banks shall compute expected credit loss provisions as follows:\n(a) Stage 1 Exposures: A 12-month expected credit loss provision shall be recognized from initial recognition across all eligible standard credit facilities;\n(b) Stage 2 Exposures: Lifetime expected credit losses shall be measured and recognized on all Stage 2 exposures;\n(c) Regulatory Floor: Aggregate ECL provisions on standard retail mortgages and commercial working capital advances shall not fall below calibrated floors of 0.40% and 0.45% respectively;\n(d) Provisions for Stage 1 and Stage 2 assets shall be reported under collective impairment allowances."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol-retail-mortgage",
+    "code": "POL-RETAIL-MORTGAGE",
+    "title": "Retail Housing Loan Underwriting & Valuation Policy",
+    "pillar_id": "pil-irac-ecl",
+    "description": "Underwriting, loan-to-value (LTV) limits, collateral valuation, and staging rules for residential retail mortgages.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-rm-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "superseded",
+        "redline_diff_summary": "Standard retail mortgage underwriting policy under incurred loss rules.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-rm-v10-sec1",
+            "ref_path": "Section 3.1",
+            "heading": "Retail Mortgage Underwriting & Standard Provisioning",
+            "level": "cp2",
+            "summary": "Standard mortgage provisioning at 0.40% and LTV caps up to 80%.",
+            "text_body": "Retail housing loans shall maintain an LTV of up to 80% with an incurred loss standard asset general provision of 0.40% across performing accounts."
+          }
+        ]
+      },
+      {
+        "id": "pv-rm-v20",
+        "version_label": "v2.0",
+        "effective_date": "2027-04-01",
+        "status": "approved",
+        "redline_diff_summary": "Updated for ECL framework: introduces 12-month ECL for Stage 1 with statutory 0.40% floor under RBI/DOR/2026-27/36.",
+        "parents": [
+          {
+            "parent_version_id": "pv-rm-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-rm-v20-sec1",
+            "ref_path": "Section 3.1",
+            "heading": "Retail Mortgage Underwriting & ECL Floor Provisioning",
+            "level": "cp2",
+            "summary": "ECL Stage 1 12-month provision with mandatory 0.40% regulatory floor.",
+            "text_body": "Retail housing loans shall be evaluated under the Expected Credit Loss framework. Performing mortgages in Stage 1 shall carry a 12-month ECL allowance subject to a calibrated regulatory floor of not less than 0.40%."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol-msme-credit",
+    "code": "POL-MSME-CREDIT",
+    "title": "MSME Working Capital Credit & Exposure Policy",
+    "pillar_id": "pil-irac-ecl",
+    "description": "Governs working capital limits, drawing power computation, and credit staging for micro, small, and medium enterprises.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-msme-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "superseded",
+        "redline_diff_summary": "Incurred loss MSME provisioning at 0.25%.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-msme-v10-sec1",
+            "ref_path": "Section 4.1",
+            "heading": "MSME Working Capital Underwriting and Provisioning",
+            "level": "cp2",
+            "summary": "Direct SME credit advances carry general provision of 0.25%.",
+            "text_body": "Direct advances to SME enterprises shall maintain regular stock statement audits and general provisions at 0.25% under standard asset norms."
+          }
+        ]
+      },
+      {
+        "id": "pv-msme-v20",
+        "version_label": "v2.0",
+        "effective_date": "2027-04-01",
+        "status": "approved",
+        "redline_diff_summary": "ECL transition for MSME advances: enforces 0.45% working capital calibrated floor under RBI/DOR/2026-27/36.",
+        "parents": [
+          {
+            "parent_version_id": "pv-msme-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-msme-v20-sec1",
+            "ref_path": "Section 4.1",
+            "heading": "MSME Working Capital ECL Modeling & Regulatory Floor",
+            "level": "cp2",
+            "summary": "ECL Stage 1 and Stage 2 with 0.45% calibrated regulatory floor.",
+            "text_body": "MSME working capital lines shall recognize ECL allowances based on borrower turnover and payment histories. Aggregate provisions on standard MSME working capital advances shall not fall below the calibrated floor of 0.45%."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol-stressed-assets",
+    "code": "POL-STRESSED-ASSETS",
+    "title": "Prudential Resolution of Stressed Assets Policy",
+    "pillar_id": "pil-stressed-assets",
+    "description": "Governs default recognition, Resolution Plans (RP), Inter-Creditor Agreements (ICA), and provisioning on stressed loans.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-sa-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "superseded",
+        "redline_diff_summary": "Baseline policy incorporating 2018 Prudential Framework and COVID-19 relief resolution guidelines.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-sa-v10-sec1",
+            "ref_path": "Section 2.1",
+            "heading": "Default Recognition and Relief Measures",
+            "level": "cp2",
+            "summary": "Resolution plan timelines and invocation of relief framework.",
+            "text_body": "Lenders shall initiate a review period within 30 days of default by any borrower with aggregate exposure of ₹100 crore or more, utilizing available resolution relief measures where applicable."
+          }
+        ]
+      },
+      {
+        "id": "pv-sa-v20",
+        "version_label": "v2.0",
+        "effective_date": "2026-07-01",
+        "status": "approved",
+        "redline_diff_summary": "Aligned with RBI/2026-27/76: fully withdraws obsolete pandemic relief resolution channels while preserving standard 180-day Resolution Plan requirements.",
+        "parents": [
+          {
+            "parent_version_id": "pv-sa-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-sa-v20-sec1",
+            "ref_path": "Section 2.1",
+            "heading": "Default Recognition and Prudential Resolution Plans",
+            "level": "cp2",
+            "summary": "Standard Resolution Plan framework with repeal of temporary relief channels.",
+            "text_body": "Lenders shall initiate review within 30 days of default and implement a Resolution Plan within 180 days. In alignment with RBI/2026-27/76, all legacy temporary relief resolution channels stand repealed with effect from July 1, 2026."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol-capital-adequacy",
+    "code": "POL-CAPITAL-ADEQUACY",
+    "title": "Regulatory Capital Adequacy & Tier II Reserves Policy",
+    "pillar_id": "pil-irac-ecl",
+    "description": "Rules for calculating Capital Adequacy Ratio (CAR), Tier I equity, and Tier II general provisions treatment.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-ca-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "superseded",
+        "redline_diff_summary": "Standard asset provisions reckoned in Tier II capital up to 1.25% of credit risk-weighted assets.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-ca-v10-sec1",
+            "ref_path": "Section 5.1",
+            "heading": "Tier II Treatment of Standard Asset Provisions",
+            "level": "cp2",
+            "summary": "Reckoning of standard asset provisions towards Tier II capital.",
+            "text_body": "Provisions towards standard assets shall not be reckoned for arriving at net NPAs but shall be eligible for inclusion in Tier II capital up to a maximum of 1.25 per cent of credit risk-weighted assets."
+          }
+        ]
+      },
+      {
+        "id": "pv-ca-v20",
+        "version_label": "v2.0",
+        "effective_date": "2027-04-01",
+        "status": "approved",
+        "redline_diff_summary": "Updated for ECL: collective impairment allowances for Stage 1 and Stage 2 recognized under Tier II capital within transitional phase-in caps.",
+        "parents": [
+          {
+            "parent_version_id": "pv-ca-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-ca-v20-sec1",
+            "ref_path": "Section 5.1",
+            "heading": "Tier II Treatment of Collective ECL Allowances",
+            "level": "cp2",
+            "summary": "Stage 1 and Stage 2 ECL allowances reckoned in Tier II capital with transitional adjustment.",
+            "text_body": "Provisions for Stage 1 and Stage 2 financial assets shall be recognized under collective impairment allowances. In accordance with RBI/DOR/2026-27/36, these allowances shall qualify for Tier II capital inclusion subject to transitional phase-in regulatory limits."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol-model-risk",
+    "code": "POL-MODEL-RISK",
+    "title": "Model Risk Management & Independent Validation Policy",
+    "pillar_id": "pil-irac-ecl",
+    "description": "Standards for credit scoring models, macroeconomic forecasting, backtesting, and annual validation frequency.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-mr-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "superseded",
+        "redline_diff_summary": "General credit scoring model review guidelines.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-mr-v10-sec1",
+            "ref_path": "Section 6.1",
+            "heading": "Credit Scoring Model Review",
+            "level": "cp2",
+            "summary": "Periodic scorecard reviews.",
+            "text_body": "All internal credit scorecards shall be reviewed biannually by the Risk Analytics Committee."
+          }
+        ]
+      },
+      {
+        "id": "pv-mr-v20",
+        "version_label": "v2.0",
+        "effective_date": "2027-04-01",
+        "status": "approved",
+        "redline_diff_summary": "Mandatory annual independent validation for ECL models under Section 7(2) of RBI/DOR/2026-27/36.",
+        "parents": [
+          {
+            "parent_version_id": "pv-mr-v10",
+            "edge_type": "derived_from"
+          }
+        ],
+        "sections": [
+          {
+            "id": "ps-mr-v20-sec1",
+            "ref_path": "Section 6.1",
+            "heading": "Annual Independent Validation of ECL Models",
+            "level": "cp2",
+            "summary": "Mandatory independent validation of PD, LGD, and SICR models at least once every twelve months.",
+            "text_body": "In compliance with Reserve Bank of India Master Direction RBI/DOR/2026-27/36 Section 7(2), independent validation of all internal rating, macroeconomic forecasting, and statistical ECL estimation engines shall be performed at least once every twelve months."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol-savings-ops",
+    "code": "POL-SAVINGS-OPS",
+    "title": "Retail Savings & Demand Deposit Operations Policy",
+    "pillar_id": "pil-irac-ecl",
+    "description": "Operating policy for customer retail demand deposits, interest calculation, and account servicing. Strict negative control with 0% credit exposure.",
+    "provenance": "synthetic",
+    "versions": [
+      {
+        "id": "pv-so-v10",
+        "version_label": "v1.0",
+        "effective_date": "2024-04-01",
+        "status": "approved",
+        "redline_diff_summary": "Retail liability operations policy. Zero credit risk exposure.",
+        "parents": [],
+        "sections": [
+          {
+            "id": "ps-so-v10-sec1",
+            "ref_path": "Section 1.1",
+            "heading": "Savings Account Operations & Interest Accrual",
+            "level": "cp2",
+            "summary": "Operations for savings bank accounts. Unaffected by asset provisioning rules.",
+            "text_body": "Demo Bank shall service savings deposit accounts with daily end-of-day balance interest accrual. Deposit accounts represent liability obligations of the Bank and carry zero asset credit risk or loan loss provisioning requirements."
+          }
+        ]
+      }
+    ]
+  }
+]
+

@@ -1,0 +1,175 @@
+[
+  {
+    "key": "REG-01",
+    "projectKey": "REG",
+    "issueType": "Story",
+    "summary": "[Regulatory ECL-2026] Develop Three-Stage ECL Staging & SICR 30 DPD Model Engine",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_ECL_STAGING_CALC\n**Impact Layer:** SYSTEM\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2026-12-31.\n\n### Acceptance Criteria:\n1. Implement 30 DPD rebuttable presumption rule across retail and MSME loan accounts\n2. Calibrate 12-month PD curves on historical mortgage portfolio\n3. Build discounted cash flow shortfall engine for Stage 2 and Stage 3 lifetime loss measurement",
+    "assigneeRole": "Head of Credit Risk & ECL Modeling",
+    "assigneeEmail": "rohan.verma@demobank.synthetic",
+    "priority": "High",
+    "dueDate": "2026-12-31",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "system"
+    ],
+    "acceptanceCriteria": [
+      "Implement 30 DPD rebuttable presumption rule across retail and MSME loan accounts",
+      "Calibrate 12-month PD curves on historical mortgage portfolio",
+      "Build discounted cash flow shortfall engine for Stage 2 and Stage 3 lifetime loss measurement"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_ECL_STAGING_CALC",
+      "layer": "system"
+    },
+    "createdAt": "2026-10-30T03:12:28.560Z",
+    "status": "created_in_sandbox"
+  },
+  {
+    "key": "REG-99",
+    "projectKey": "REG",
+    "issueType": "Task",
+    "summary": "[Regulatory ECL-2026] Model Governance Review",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_TEST\n**Impact Layer:** POLICY\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2027-04-01.\n\n### Acceptance Criteria:\n1. Audit sign-off\n2. Board approval",
+    "assigneeRole": "Chief Risk Officer",
+    "assigneeEmail": "cro@bank.synthetic",
+    "priority": "High",
+    "dueDate": "2027-04-01",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "policy"
+    ],
+    "acceptanceCriteria": [
+      "Audit sign-off",
+      "Board approval"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_TEST",
+      "layer": "policy"
+    },
+    "createdAt": "2026-10-30T03:12:28.559Z",
+    "status": "created_in_sandbox"
+  },
+  {
+    "key": "REG-02",
+    "projectKey": "REG",
+    "issueType": "Task",
+    "summary": "[Regulatory ECL-2026] Conduct Independent Validation of ECL Risk Estimation Models",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_ECL_ANNUAL_VALIDATION\n**Impact Layer:** POLICY\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2027-02-28.\n\n### Acceptance Criteria:\n1. Engage independent validation team per RBI Master Direction Section 7(2)\n2. Document validation findings and statistical backtesting across PD and LGD models\n3. Present validation report to Audit Committee of the Board and secure formal sign-off",
+    "assigneeRole": "Chief Risk Officer",
+    "assigneeEmail": "priya.sharma@demobank.synthetic",
+    "priority": "High",
+    "dueDate": "2027-02-28",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "policy"
+    ],
+    "acceptanceCriteria": [
+      "Engage independent validation team per RBI Master Direction Section 7(2)",
+      "Document validation findings and statistical backtesting across PD and LGD models",
+      "Present validation report to Audit Committee of the Board and secure formal sign-off"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_ECL_ANNUAL_VALIDATION",
+      "layer": "policy"
+    },
+    "createdAt": "2026-10-30T03:12:28.560Z",
+    "status": "created_in_sandbox"
+  },
+  {
+    "key": "REG-03",
+    "projectKey": "REG",
+    "issueType": "Story",
+    "summary": "[Regulatory ECL-2026] Configure Core Banking General Ledger Chart of Accounts for Collective Impairment",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_ECL_GL_ACCOUNTS\n**Impact Layer:** SYSTEM\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2027-03-15.\n\n### Acceptance Criteria:\n1. Create sub-ledger heads for Stage 1 and Stage 2 collective impairment allowances\n2. Configure automated daily provision accrual interface from ECL modeling engine\n3. Verify P&L charge reconciliation and Tier II regulatory capital inclusion limits",
+    "assigneeRole": "Chief Technology Officer / IT Systems",
+    "assigneeEmail": "siddharth.gupta@demobank.synthetic",
+    "priority": "High",
+    "dueDate": "2027-03-15",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "system"
+    ],
+    "acceptanceCriteria": [
+      "Create sub-ledger heads for Stage 1 and Stage 2 collective impairment allowances",
+      "Configure automated daily provision accrual interface from ECL modeling engine",
+      "Verify P&L charge reconciliation and Tier II regulatory capital inclusion limits"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_ECL_GL_ACCOUNTS",
+      "layer": "system"
+    },
+    "createdAt": "2026-10-30T03:12:28.560Z",
+    "status": "created_in_sandbox"
+  },
+  {
+    "key": "REG-04",
+    "projectKey": "REG",
+    "issueType": "Task",
+    "summary": "[Regulatory ECL-2026] Redraft & Board-Approve Credit Risk & Loan Loss Provisioning Policy v3.0",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_ECL_POLICY_UPDATE\n**Impact Layer:** POLICY\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2027-03-25.\n\n### Acceptance Criteria:\n1. Incorporate 0.40% mortgage and 0.45% MSME regulatory floors into Section 2.2\n2. Obtain Board of Directors sign-off prior to 1 April 2027 mandatory effective date\n3. Upload board resolution and redlined policy to compliance repository",
+    "assigneeRole": "Head of Regulatory Compliance",
+    "assigneeEmail": "meera.nair@demobank.synthetic",
+    "priority": "High",
+    "dueDate": "2027-03-25",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "policy"
+    ],
+    "acceptanceCriteria": [
+      "Incorporate 0.40% mortgage and 0.45% MSME regulatory floors into Section 2.2",
+      "Obtain Board of Directors sign-off prior to 1 April 2027 mandatory effective date",
+      "Upload board resolution and redlined policy to compliance repository"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_ECL_POLICY_UPDATE",
+      "layer": "policy"
+    },
+    "createdAt": "2026-10-30T03:12:28.560Z",
+    "status": "created_in_sandbox"
+  },
+  {
+    "key": "REG-05",
+    "projectKey": "REG",
+    "issueType": "Task",
+    "summary": "[Regulatory ECL-2026] Update Retail and MSME Credit Appraisal Checklists",
+    "description": "### Regulatory Change Work Item\n**Mandatory RBI Requirement:** RBI/DOR/2026-27/36\n**Obligation Key:** OBL_ECL_UW_CHECKLIST\n**Impact Layer:** PROCESS\n\n### Scope & Remediation\nExecute required adjustments before statutory deadline 2027-03-31.\n\n### Acceptance Criteria:\n1. Revise credit underwriting checklists for retail mortgages\n2. Deploy updated MSME drawing power assessment workflow\n3. Train 150+ underwriting officers on Stage 2 delinquency flags and early warning triggers",
+    "assigneeRole": "Head of Retail Lending Operations",
+    "assigneeEmail": "ananya.iyer@demobank.synthetic",
+    "priority": "High",
+    "dueDate": "2027-03-31",
+    "labels": [
+      "regulatory-change",
+      "ecl-2026",
+      "rbi-compliance",
+      "process"
+    ],
+    "acceptanceCriteria": [
+      "Revise credit underwriting checklists for retail mortgages",
+      "Deploy updated MSME drawing power assessment workflow",
+      "Train 150+ underwriting officers on Stage 2 delinquency flags and early warning triggers"
+    ],
+    "customFields": {
+      "rbiReference": "RBI/DOR/2026-27/36",
+      "obligationKey": "OBL_ECL_UW_CHECKLIST",
+      "layer": "process"
+    },
+    "createdAt": "2026-10-30T03:12:28.560Z",
+    "status": "created_in_sandbox"
+  }
+]

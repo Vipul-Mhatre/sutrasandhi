@@ -1,0 +1,43 @@
+[
+  {
+    "id": "mod-lending-orig",
+    "key": "MOD-LENDING-ORIG",
+    "name": "Lending Origination Engine",
+    "description": "Processes loan applications, credit scoring, underwriting workflows, and sanction limit approvals across retail, MSME, and commercial lines.",
+    "systemTier": "Tier 1 - Core Banking",
+    "leadOwner": "Siddharth Gupta",
+    "dbSchema": "lending_origination",
+    "tablesAffected": ["loan_applications", "underwriting_rules", "credit_approvals"]
+  },
+  {
+    "id": "mod-core-ledger",
+    "key": "MOD-CORE-LEDGER",
+    "name": "Core Banking Ledger",
+    "description": "Enterprise double-entry general ledger, sub-ledger accounts, daily interest accruals, loan balances, and capital reserve accounts.",
+    "systemTier": "Tier 1 - Core Banking",
+    "leadOwner": "Siddharth Gupta",
+    "dbSchema": "core_ledger",
+    "tablesAffected": ["gl_accounts", "loan_schedules", "provision_entries", "balance_sheet_staging"]
+  },
+  {
+    "id": "mod-ecl-engine",
+    "key": "MOD-ECL-ENGINE",
+    "name": "Credit Risk & ECL Modeling Engine",
+    "description": "Calculates macroeconomic PD/LGD curves, 3-stage credit impairment transitions (Stage 1, Stage 2 SICR, Stage 3 Default), and calibrated regulatory floors.",
+    "systemTier": "Tier 1 - Risk Analytics",
+    "leadOwner": "Rohan Verma",
+    "dbSchema": "risk_analytics",
+    "tablesAffected": ["ecl_staging_results", "pd_lgd_models", "sicr_triggers", "ecl_allowance_ledger"]
+  },
+  {
+    "id": "mod-reg-report",
+    "key": "MOD-REG-REPORT",
+    "name": "Regulatory Reporting & Compliance Portal",
+    "description": "Generates statutory RBI returns, supervisory data submissions, XBRL filings, and compliance audit trail exports.",
+    "systemTier": "Tier 2 - Reporting",
+    "leadOwner": "Meera Nair",
+    "dbSchema": "regulatory_reporting",
+    "tablesAffected": ["rbi_returns_staging", "crilc_submissions", "compliance_attestations"]
+  }
+]
+

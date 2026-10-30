@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import "./tailwind.compiled.css";
 import "./globals.css";
 import { AppProvider } from "@/src/components/AppContext";
 import { AppShell } from "@/src/components/AppShell";

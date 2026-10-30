@@ -1,0 +1,10 @@
+{
+  "id": "org-demo-bank",
+  "name": "Demo Bank (synthetic)",
+  "institution_type": "Scheduled Commercial Bank",
+  "currency": "INR",
+  "loan_book_size_cr": 250000.0,
+  "car_ratio": 0.165,
+  "provenance": "synthetic"
+}
+

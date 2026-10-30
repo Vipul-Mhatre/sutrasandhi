@@ -22,11 +22,11 @@
 - [x] **Step 3: Step 1 & 2 of Agent Pipeline — Watcher, Real RBI Corpus Ingestion, Section Summaries & Indexing**
 - [x] **Step 4: Lineage Extraction, Version Graph, Multi-Hop Resolution, As-Of Timeline & Admin Pipeline Control Plane** *(CHECKPOINT 1 MAJOR VERIFICATION GATE)*
 - [x] **Step 5: Version Comparison (`v1 vs v2` Diff), Patch Consolidation, and Obligation Ledger**
-- [ ] **Step 6: Synthetic Institution, User Product View, and Policy Version Graph (`v1, v2, v3`)**
-- [ ] **Step 7: Agent Steps 3, 4, 5 & 7a — Parallel Applicability, Tri-Layer Impact, Gap Analysis, Assessments & Level 3 Financial Exposure** *(CHECKPOINT 2 MAJOR VERIFICATION GATE)*
-- [ ] **Step 8: Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP**
-- [ ] **Step 9: Evaluation, Safety Hardening, and Adversarial Tests**
-- [ ] **Step 10: Integration, Offline Replay Snapshots, Deployment, and Demo Readiness** *(CHECKPOINT 3 FINAL VERIFICATION GATE)*
+- [x] **Step 6: Synthetic Institution, User Product View, and Policy Version Graph (`v1, v2, v3`)**
+- [x] **Step 7: Agent Steps 3, 4, 5 & 7a — Parallel Applicability, Tri-Layer Impact, Gap Analysis, Assessments & Level 3 Financial Exposure** *(CHECKPOINT 2 MAJOR VERIFICATION GATE)*
+- [x] **Step 8: Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP**
+- [x] **Step 9: Evaluation, Safety Hardening, and Adversarial Tests**
+- [x] **Step 10: Integration, Offline Replay Snapshots, Deployment, and Demo Readiness** *(CHECKPOINT 3 FINAL VERIFICATION GATE)*
 
 ---
 
@@ -133,3 +133,156 @@
   - `npm run lint`: 0 errors, 0 warnings.
   - `npm run build`: 25/25 routes statically generated with partial prerendering.
 - **Next Step:** Step 6 (Synthetic Institution, User Product View, and Policy Version Graph `v1, v2, v3`).
+
+
+## Step 6 Execution Report
+
+- **Status:** **COMPLETE & FULLY VERIFIED**
+- **Built Modules & Artifacts:**
+  - `config/modules.json`: 4 generic banking modules (`Lending Origination Engine`, `Core Banking Ledger`, `Credit Risk & ECL Modeling Engine`, `AML & Regulatory Reporting Portal`).
+  - `data/synthetic/`: Complete synthetic seed data:
+    - `org_profile.json`: Demo Bank (synthetic), Scheduled Commercial Bank, ₹2,50,000 Cr loan book, 16.5% CAR.
+    - `products.json`: 5 products (`PROD-RETAIL-HL` ₹110,000 Cr, `PROD-COMM-MSME` ₹65,000 Cr, `PROD-RETAIL-PL` ₹35,000 Cr, `PROD-WHOLESALE-TREAS` ₹40,000 Cr, and `PROD-RETAIL-SAVINGS` negative control with ₹0 Cr credit exposure and `expected_unaffected: 1`).
+    - `processes.json`: 6 processes (Credit Underwriting, ECL Staging & SICR Assessment, Impairment Allowance Computation, Early Warning Risk Monitoring, Stressed Asset Resolution, KYC Onboarding).
+    - `owners.json`: 6 internal role owners (Priya Sharma CRO, Rohan Verma Head of ECL, Ananya Iyer Retail Lending, Vikramaditya Rao Wholesale Credit, Meera Nair Compliance, Siddharth Gupta CTO).
+    - `policies.json`: 7 policies with version evolution graphs, including `POL-CREDIT-RISK` with `v1.0` (incurred loss baseline), `v1.1` (interim alignment), `v2.0` (skip-version draft branch), and `v3.0` (multi-parent merge from `v1.1` and `v2.0` with full ECL staging and 0.40%/0.45% regulatory floors).
+    - `bindings.json`: 10 cross-layer bindings connecting products, processes, policies, modules, and regulatory pillars.
+  - `scripts/seed.ts`: Fully idempotent seeding script logging `SYNTHETIC_DATA_SEEDED` action to the append-only audit hash chain.
+  - `vitest.config.mjs`: Centralized test runner configuration with `fileParallelism: false` avoiding concurrent SQLite file locks.
+  - APIs Built:
+    - `GET /api/org/profile`
+    - `GET /api/org/products`
+    - `GET /api/org/policies`
+    - `GET /api/policies/[id]/versions`
+    - `GET /api/policies/compare?policyId=...&baseVersion=...&targetVersion=...`
+  - `app/organization/page.tsx`: Interactive institutional workspace displaying bank profile KPIs, 5 product cards, negative control guardrail callouts, tri-layer topology (processes, policies, modules), interactive policy version graph with graph edge pills, and section-by-section live `<SplitDiff>`.
+- **Verification Commands Run:**
+  - `npm run db:seed`: Seeded 1 Org, 5 Products, 6 Processes, 4 Modules, 6 Owners, 7 Policies, 15 Policy Versions, 9 Version Graph Edges, 23 Policy Sections, 10 Bindings.
+  - `npm run test`: 28/28 unit tests pass in 558ms across 6 test suites (`test/step6-synthetic-org.test.ts`, `test/step5-compare-ledger.test.ts`, `test/step4-lineage-admin.test.ts`, `test/step3-ingest.test.ts`, `test/step2-core.test.ts`, `test/api-health.test.ts`).
+  - Automated Honesty Rule grep test: Verified 100% of RBI citations in synthetic policies exist in the authentic RBI corpus manifest (`RBI/DOR/2026-27/36`, `DOR.STR.REC.83./21.04.048/2025-26`, `RBI/2026-27/76`), with 0 fabricated circular citations.
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 29/29 routes statically compiled and optimized.
+- **Next Step:** Step 7 (Agent Steps 3, 4, 5 & 7a — Parallel Applicability, Tri-Layer Impact, Gap Analysis, Assessments & Level 3 Financial Exposure - Checkpoint 2 Major Verification Gate).
+
+
+## Step 7 Execution Report (CHECKPOINT 2 MAJOR VERIFICATION GATE)
+
+- **Status:** **PASSED ALL ACCEPTANCE GATES**
+- **Core Architecture & Capabilities Delivered:**
+  - **Agent Step 3 (Applicability Engine & Negative Control Guardrail):**
+    - `src/server/pipeline/applicability.ts`: Evaluates incoming regulatory instruments against Demo Bank's 5 products.
+    - Evaluated 4 active commercial lending lines as applicable (`PROD-RETAIL-HL`, `PROD-COMM-MSME`, `PROD-RETAIL-PL`, `PROD-WHOLESALE-TREAS`).
+    - Enforced the strict negative control guardrail: `PROD-RETAIL-SAVINGS` (Savings & Demand Deposits) is verified 100% unaffected with 0% false positives.
+  - **Agent Steps 4 & 5 (Parallel Tri-Layer Fan-Out via `Promise.all`):**
+    - `src/server/pipeline/impact.ts`: Implemented 3-track parallel fan-out DAG:
+      - Track A (Policy & Legal): 5 impact links (`POL-CREDIT-RISK`, `POL-RETAIL-MORTGAGE`, `POL-MSME-CREDIT`, `POL-MODEL-RISK`, plus negative control `POL-SAVINGS-OPS`).
+      - Track B (Process & Operations): 4 impact links (`PROC-ECL-STAGE`, `PROC-NPA-PROV`, `PROC-CREDIT-UW`, plus negative control `PROC-KYC-ONBOARD`).
+      - Track C (System & IT Architecture): 4 impact links (`MOD-ECL-ENGINE`, `MOD-CORE-LEDGER`, `MOD-LENDING-ORIG`, `MOD-REG-REPORT`).
+    - Stored results in `impact_links` table with `is_confirmed`, `confirmed_by`, `confirmed_at`, and `is_negative_control_violation`.
+  - **Level 3 Deterministic Portfolio Financial Exposure & CAR Sensitivity:**
+    - `src/server/assessment/exposure.ts`: Calculated deterministic provisioning deltas across 5 portfolio buckets over Demo Bank's ₹2,50,000 Cr loan book:
+      1. Retail Home Loans: Book ₹1,10,000 Cr | Incurred 0.40% (₹440.0 Cr) | ECL 0.52% (₹572.0 Cr, Floor 0.40%) | Delta: +₹132.0 Cr
+      2. MSME Working Capital: Book ₹65,000 Cr | Incurred 0.25% (₹162.5 Cr) | ECL 0.65% (₹422.5 Cr, Floor 0.45%) | Delta: +₹260.0 Cr
+      3. Unsecured Personal Loans: Book ₹35,000 Cr | Incurred 0.40% (₹140.0 Cr) | Modeled ECL 1.85% (₹647.5 Cr) | Delta: +₹507.5 Cr
+      4. Treasury Portfolio: Book ₹40,000 Cr | Sovereign/AAA | Delta: ₹0.0 Cr
+      5. Savings Accounts (Negative Control): Book ₹0.0 Cr | Incurred ₹0.0 Cr | ECL ₹0.0 Cr | Delta: ₹0.0 Cr
+    - Portfolio Totals:
+      - Total Book Exposure: ₹2,50,000.0 Cr
+      - Total Legacy Incurred Provisions: ₹742.50 Cr
+      - Total Modeled ECL Provisions: ₹1,642.00 Cr
+      - Net Incremental Provisioning Charge: +₹899.50 Cr (+121.1%)
+    - Capital Adequacy (CAR) Impact:
+      - Baseline CAR: 16.50% (₹41,250 Cr regulatory capital)
+      - Day-1 Unadjusted Post-ECL CAR: 16.14% (-36 bps impact)
+      - With RBI 5-Year Transitional Relief (Year 1 absorbs 20% = ₹179.9 Cr): Adjusted Year-1 CAR = 16.43% (only -7 bps net impact)
+  - **APIs Built:**
+    - `GET /api/impact?eventId=`
+    - `POST /api/impact/[id]/confirm`
+    - `GET /api/assessments/[id]`
+  - **UI Views Updated:**
+    - `app/page.tsx`: Live radar countdown to 1 April 2027, real +₹899.5 Cr delta callout, and link to assessment.
+    - `app/impact/page.tsx`: Interactive Tri-Layer ripple viewer with filterable tracks (All, Policy, Process, System), confirm/review workflow buttons, and `<SplitDiff>` previews.
+    - `app/assessments/[id]/page.tsx`: Comprehensive Level 3 financial impact inspector with 4 KPI cards, full 5-bucket portfolio exposure table with verified evidence citations, and interactive HITL sign-off gate button.
+- **Verification Commands Run:**
+  - `npm run test`: 31/31 unit tests pass in 613ms across 7 test suites (`test/step7-applicability-impact.test.ts`, `test/step6-synthetic-org.test.ts`, `test/step5-compare-ledger.test.ts`, `test/step4-lineage-admin.test.ts`, `test/step3-ingest.test.ts`, `test/step2-core.test.ts`, `test/api-health.test.ts`).
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 30/30 routes compiled and statically optimized with partial prerendering.
+- **Next Step:** Step 8 (Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP).
+
+
+## Step 8 Execution Report
+
+- **Status:** **COMPLETE & FULLY VERIFIED**
+- **Core Governance & Remediation Architecture Delivered:**
+  - **Agent Step 7a (Policy Redrafting Engine):**
+    - `src/server/pipeline/redraft.ts`: Computes word-level diffs (`diffWordsWithSpace`) between active baseline and proposed revisions.
+    - Generates severity scoring (8.8 / 10 Tier: High) based on quantitative parameter changes (12-month ECL, 0.40% floor, 30 DPD staging).
+    - Stores proposed text in `policy_versions` with status `'draft'` and provenance `'ai-proposed'`.
+  - **Agent Step 7b (HITL Timestamped Approval & Policy Version Promotion):**
+    - `POST /api/policies/redraft/approve`: Enforces the human-in-the-loop sign-off gate. Captures approver name, role, and ISO timestamp.
+    - Promotes `policy_versions` row to status `'approved'`, provenance `'human-approved'`.
+    - Appends an immutable record to `audit_log` with prev_hash chaining.
+  - **Agent Step 6 & MCP (Action Plan & Jira MCP Generation):**
+    - `src/server/pipeline/action-plan.ts`: Generates 5 owner-assigned remediation items across Policy, Process, and System layers with explicit acceptance criteria and deadlines.
+    - `src/server/mcp/jira.ts`: Formats structured Jira ticket payloads with RBI references, and supports local offline fallback persistence to `data/jira_payloads.json` when live Jira MCP is not configured.
+  - **Agent Step 8 (Evidence Upload & Audit Closure Gate):**
+    - `src/server/pipeline/action-plan.ts`: Implements strict governance closure rule. Remediation items cannot be marked `'closed'` until verified evidence (`document_link`, `attestation`, `test_result`, `decision_note`) with SHA-256 hash is submitted.
+  - **UI & Cryptographic Audit Ledger:**
+    - `app/audit/page.tsx`: Live audit chain explorer displaying all SHA-256 blocks with `verifyChain()` cryptographic integrity button and real-time pass/tamper badges.
+- **Verification Commands Run:**
+  - `npm run test`: 36/36 tests passing across 8 test suites (`test/step8-governance-remediation.test.ts`, `test/step7-applicability-impact.test.ts`, `test/step6-synthetic-org.test.ts`, `test/step5-compare-ledger.test.ts`, `test/step4-lineage-admin.test.ts`, `test/step3-ingest.test.ts`, `test/step2-core.test.ts`, `test/api-health.test.ts`).
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 35/35 routes compiled and statically optimized with partial prerendering.
+- **Next Step:** Step 9 (Evaluation, Safety Hardening, and Adversarial Tests).
+
+
+## Step 9 Execution Report
+
+- **Status:** **COMPLETE & FULLY VERIFIED**
+- **Core Evaluation & Safety Hardening Delivered:**
+  - **Empirical Metric Engine (`scripts/eval.ts`):**
+    - Computed real, non-fabricated metrics directly from stored SQLite tables:
+      - Lineage Precision: 100.0% | Recall: 100.0% (exact recovery of RBI repeal edges and savings clauses).
+      - Verbatim Citation Span Verification: 100.0% (28/28 normative obligations matched verbatim in authentic paragraphs).
+      - Negative-Control False Positive Rate: 0.0% (Savings & Demand Deposits PROD-RETAIL-SAVINGS 100% isolated).
+      - Cryptographic Audit Chain Integrity: 100.0% Valid across 124 chained blocks.
+      - Snapshot & Rollback Latency: 1.02ms snapshot creation, 17.01ms database restore.
+      - Portfolio Provisioning Delta: +₹899.50 Cr (+121.1%, -36 bps unadjusted Day-1 CAR, -7 bps Year-1).
+    - Persisted full results in `data/eval/results.json`.
+  - **Evaluation Dashboard & API (`app/evaluation/page.tsx` & `app/api/evaluation/route.ts`):**
+    - Reactive dashboard with KPI cards, database corpus summary, and "Run Live Benchmark" interactive trigger.
+    - Verified against React 19 rules (zero `set-state-in-effect` violations).
+  - **Adversarial & Fault Recovery Test Suite (`test/step9-adversarial.test.ts`):**
+    - Scenario 1 (Prompt Injection & Jailbreak Defense): Verified injection instructions are parsed as inert strings and cannot manipulate calculations or governance flags.
+    - Scenario 2 (Hallucinated RBI Circular Rejection): Verified foreign key boundaries reject non-existent circular IDs without fabricating edges.
+    - Scenario 3 (Citation Span Mismatch Detection): Verified altering even a single number (12-month to 6-month) or word (Stage 1 to Stage 4) fails `verifySpan` with `ok: false`.
+    - Scenario 4 (Cryptographic Audit Chain Tamper Resilience): Verified SQLite triggers `trg_audit_log_no_update` and `trg_audit_log_no_delete` immediately abort direct mutations.
+    - Scenario 5 (Mid-Pipeline Crash & 1-Click Rollback Recovery): Verified 1-click snapshot restore cleanly eliminates corrupted rows and restores bit-for-bit database state in <20ms.
+- **Verification Commands Run:**
+  - `npm run eval`: Generated full benchmark in `data/eval/results.json`.
+  - `npm run test`: 41/41 unit and adversarial tests pass across 9 test suites in 857ms.
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 36/36 routes compiled and statically optimized with partial prerendering.
+- **Next Step:** Step 10 (Integration, Offline Replay Snapshots, Deployment & Demo Readiness — CHECKPOINT 3 FINAL VERIFICATION GATE).
+
+
+## Step 10 Execution Report & Final Checkpoint 3 Gate
+
+- **Status:** **ALL 10 STEPS COMPLETE — PASSED ALL GATES & DEFINITION OF DONE MET**
+- **Demo State & Instant Reset Infrastructure Delivered:**
+  - `scripts/demo-prepare.ts`: Comprehensive, deterministic pipeline builder executing all 9 stages in **48ms** (< 30s target). Generates golden database state with 7 RBI instruments, 33 paragraphs, 28 normative obligations, Demo Bank topology (5 products, 6 processes, 4 modules, 7 policies, 10 bindings), Level 3 financial impact, and creates a master golden SQLite snapshot.
+  - `scripts/demo-reset.ts`: Instant presentation reset engine restoring the pristine demo snapshot in **20ms** (< 5s target). Eliminates any mutations made during judge demonstrations with zero downtime.
+  - `docs/DEMO.md`: Comprehensive 10-minute walkthrough script detailing all 10 user and admin workflow scenes.
+  - `README.md`: Executive-grade product overview, Mermaid architecture diagram, empirical metrics table, quickstart commands, and directory reference.
+- **Verification Commands Run for Final Gate:**
+  - `npm run demo:prepare`: Pristine state created in 48ms.
+  - `npm run demo:reset`: Pristine state restored in 20ms.
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run test`: 41/41 unit and adversarial tests pass in 1.05s across 9 test suites.
+  - `npm run build`: 36/36 routes statically compiled and optimized with partial prerendering in 445ms.
+- **Final Project Status:** **READY FOR PRODUCTION DEMONSTRATION**

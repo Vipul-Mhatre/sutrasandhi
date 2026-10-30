@@ -1,0 +1,68 @@
+[
+  {
+    "id": "prod-home-loans",
+    "org_id": "org-demo-bank",
+    "code": "PROD-RETAIL-HL",
+    "name": "Home Loan (Retail Mortgages)",
+    "division": "Retail Assets",
+    "is_negative_control": 0,
+    "expected_unaffected": 0,
+    "exposure_book_cr": 110000.0,
+    "description": "Standard prime residential mortgage advances secured by registered mortgage on property.",
+    "mapped_rbi_pillar": "IRAC_ECL_FRAMEWORK",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "prod-msme-working-capital",
+    "org_id": "org-demo-bank",
+    "code": "PROD-COMM-MSME",
+    "name": "MSME Working Capital Loan",
+    "division": "Commercial & SME Lending",
+    "is_negative_control": 0,
+    "expected_unaffected": 0,
+    "exposure_book_cr": 65000.0,
+    "description": "Secured cash credit, overdraft, and working capital demand loan limits sanctioned to MSME enterprises.",
+    "mapped_rbi_pillar": "IRAC_ECL_FRAMEWORK",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "prod-unsecured-personal",
+    "org_id": "org-demo-bank",
+    "code": "PROD-RETAIL-PL",
+    "name": "Unsecured Personal Loan",
+    "division": "Retail Unsecured Assets",
+    "is_negative_control": 0,
+    "expected_unaffected": 0,
+    "exposure_book_cr": 35000.0,
+    "description": "Fixed-term consumer instalment credit facilities without collateral backing.",
+    "mapped_rbi_pillar": "IRAC_ECL_FRAMEWORK",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "prod-treasury-portfolio",
+    "org_id": "org-demo-bank",
+    "code": "PROD-WHOLESALE-TREAS",
+    "name": "Treasury Investment Portfolio",
+    "division": "Wholesale Treasury",
+    "is_negative_control": 0,
+    "expected_unaffected": 0,
+    "exposure_book_cr": 40000.0,
+    "description": "Statutory Liquidity Ratio (SLR) sovereign securities, corporate debentures, and commercial paper.",
+    "mapped_rbi_pillar": "IRAC_ECL_FRAMEWORK",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "prod-savings-accounts",
+    "org_id": "org-demo-bank",
+    "code": "PROD-RETAIL-SAVINGS",
+    "name": "Savings & Demand Deposit Accounts",
+    "division": "Retail Liabilities",
+    "is_negative_control": 1,
+    "expected_unaffected": 1,
+    "exposure_book_cr": 0.0,
+    "description": "Retail demand deposit liabilities and savings bank accounts. Strict negative control with 0% credit exposure, completely unaffected by loan provisioning or ECL directions.",
+    "mapped_rbi_pillar": "IRAC_ECL_FRAMEWORK",
+    "provenance": "synthetic"
+  }
+]
+

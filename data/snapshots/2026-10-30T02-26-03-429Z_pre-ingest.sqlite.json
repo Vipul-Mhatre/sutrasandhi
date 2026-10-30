@@ -1,0 +1,8 @@
+{
+  "id": "snap_2026-10-30T02-26-03-429Z_pre-ingest",
+  "label": "pre-ingest",
+  "filePath": "/Users/vipulmhatre/Desktop/projects/sutrasandhi/data/snapshots/2026-10-30T02-26-03-429Z_pre-ingest.sqlite",
+  "sha256": "3b6a110f7f2029a7f1aa76e2fa940aa4302d3436cf85aea8744bcc0a69a1bc6d",
+  "createdAt": "2026-10-30T02:26:03.430Z",
+  "createdBy": "ingestion_daemon"
+}

@@ -1,0 +1,83 @@
+[
+  {
+    "id": "bnd-01",
+    "product_id": "prod-home-loans",
+    "process_id": "proc-credit-underwrite",
+    "policy_id": "pol-retail-mortgage",
+    "module_id": "mod-lending-orig",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-02",
+    "product_id": "prod-home-loans",
+    "process_id": "proc-ecl-staging",
+    "policy_id": "pol-credit-risk",
+    "module_id": "mod-ecl-engine",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-03",
+    "product_id": "prod-msme-working-capital",
+    "process_id": "proc-credit-underwrite",
+    "policy_id": "pol-msme-credit",
+    "module_id": "mod-lending-orig",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-04",
+    "product_id": "prod-msme-working-capital",
+    "process_id": "proc-ecl-staging",
+    "policy_id": "pol-credit-risk",
+    "module_id": "mod-ecl-engine",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-05",
+    "product_id": "prod-unsecured-personal",
+    "process_id": "proc-credit-underwrite",
+    "policy_id": "pol-credit-risk",
+    "module_id": "mod-lending-orig",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-06",
+    "product_id": "prod-unsecured-personal",
+    "process_id": "proc-npa-prov",
+    "policy_id": "pol-capital-adequacy",
+    "module_id": "mod-core-ledger",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-07",
+    "product_id": "prod-treasury-portfolio",
+    "process_id": "proc-npa-prov",
+    "policy_id": "pol-capital-adequacy",
+    "module_id": "mod-core-ledger",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-08",
+    "product_id": "prod-savings-accounts",
+    "process_id": "proc-kyc-onboard",
+    "policy_id": "pol-savings-ops",
+    "module_id": "mod-core-ledger",
+    "pillar_id": "pil-irac-ecl"
+  },
+  {
+    "id": "bnd-09",
+    "product_id": null,
+    "process_id": "proc-stressed-resolution",
+    "policy_id": "pol-stressed-assets",
+    "module_id": "mod-reg-report",
+    "pillar_id": "pil-stressed-assets"
+  },
+  {
+    "id": "bnd-10",
+    "product_id": null,
+    "process_id": "proc-risk-monitor",
+    "policy_id": "pol-model-risk",
+    "module_id": "mod-ecl-engine",
+    "pillar_id": "pil-irac-ecl"
+  }
+]
+

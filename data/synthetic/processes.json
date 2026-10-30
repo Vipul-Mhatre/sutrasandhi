@@ -1,0 +1,63 @@
+[
+  {
+    "id": "proc-credit-underwrite",
+    "org_id": "org-demo-bank",
+    "code": "PROC-CREDIT-UW",
+    "name": "Credit Underwriting & Application Intake",
+    "owner_role": "Head of Retail Lending Operations",
+    "frequency": "Daily / Continuous",
+    "description": "Appraises borrower repayment capacity, credit history verification, documentation, and sanction approval.",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "proc-ecl-staging",
+    "org_id": "org-demo-bank",
+    "code": "PROC-ECL-STAGE",
+    "name": "ECL Staging & Significant Increase in Credit Risk (SICR) Assessment",
+    "owner_role": "Head of Credit Risk & ECL Modeling",
+    "frequency": "Monthly / Reporting Date",
+    "description": "Calculates 30-day delinquency triggers, qualitative SICR risk flags, and classifies loans into Stage 1, Stage 2, or Stage 3.",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "proc-npa-prov",
+    "org_id": "org-demo-bank",
+    "code": "PROC-NPA-PROV",
+    "name": "Impairment Allowance & Capital Charge Computation",
+    "owner_role": "Chief Risk Officer",
+    "frequency": "Monthly / Reporting Date",
+    "description": "Computes portfolio-level provisions, checks minimum regulatory floors, and posts entries to general ledger and regulatory capital reserves.",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "proc-risk-monitor",
+    "org_id": "org-demo-bank",
+    "code": "PROC-RISK-MONITOR",
+    "name": "Early Warning Risk Monitoring & Watchlist Management",
+    "owner_role": "Head of Credit Risk & ECL Modeling",
+    "frequency": "Weekly",
+    "description": "Tracks early delinquency, SMA accounts (SMA-0, SMA-1, SMA-2), sectoral stress alerts, and risk concentration caps.",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "proc-stressed-resolution",
+    "org_id": "org-demo-bank",
+    "code": "PROC-STRESSED-RES",
+    "name": "Stressed Asset Resolution & Restructuring Review",
+    "owner_role": "Head of Wholesale & MSME Credit",
+    "frequency": "Event-Driven",
+    "description": "Formulates Resolution Plans (RP) for defaulted corporate and MSME accounts, inter-creditor agreements (ICA), and restructuring proposals.",
+    "provenance": "synthetic"
+  },
+  {
+    "id": "proc-kyc-onboard",
+    "org_id": "org-demo-bank",
+    "code": "PROC-KYC-ONBOARD",
+    "name": "Customer Due Diligence & KYC Onboarding",
+    "owner_role": "Head of Regulatory Compliance",
+    "frequency": "Daily / Onboarding",
+    "description": "Performs beneficial ownership identification, AML sanctions screening, Aadhaar/PAN verification, and periodic customer risk profiling.",
+    "provenance": "synthetic"
+  }
+]
+
