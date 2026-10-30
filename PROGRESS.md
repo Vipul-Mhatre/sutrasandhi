@@ -24,7 +24,7 @@
 - [x] **Step 5: Version Comparison (`v1 vs v2` Diff), Patch Consolidation, and Obligation Ledger**
 - [x] **Step 6: Synthetic Institution, User Product View, and Policy Version Graph (`v1, v2, v3`)**
 - [x] **Step 7: Agent Steps 3, 4, 5 & 7a — Parallel Applicability, Tri-Layer Impact, Gap Analysis, Assessments & Level 3 Financial Exposure** *(CHECKPOINT 2 MAJOR VERIFICATION GATE)*
-- [ ] **Step 8: Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP**
+- [x] **Step 8: Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP**
 - [ ] **Step 9: Evaluation, Safety Hardening, and Adversarial Tests**
 - [ ] **Step 10: Integration, Offline Replay Snapshots, Deployment, and Demo Readiness** *(CHECKPOINT 3 FINAL VERIFICATION GATE)*
 
@@ -210,3 +210,30 @@
   - `npm run lint`: 0 errors, 0 warnings.
   - `npm run build`: 30/30 routes compiled and statically optimized with partial prerendering.
 - **Next Step:** Step 8 (Agent Steps 6, 7b & 8 — Policy Redraft, HITL Timestamped Approval, Action Plan, Evidence, Audit & Optional Jira MCP).
+
+
+## Step 8 Execution Report
+
+- **Status:** **COMPLETE & FULLY VERIFIED**
+- **Core Governance & Remediation Architecture Delivered:**
+  - **Agent Step 7a (Policy Redrafting Engine):**
+    - `src/server/pipeline/redraft.ts`: Computes word-level diffs (`diffWordsWithSpace`) between active baseline and proposed revisions.
+    - Generates severity scoring (8.8 / 10 Tier: High) based on quantitative parameter changes (12-month ECL, 0.40% floor, 30 DPD staging).
+    - Stores proposed text in `policy_versions` with status `'draft'` and provenance `'ai-proposed'`.
+  - **Agent Step 7b (HITL Timestamped Approval & Policy Version Promotion):**
+    - `POST /api/policies/redraft/approve`: Enforces the human-in-the-loop sign-off gate. Captures approver name, role, and ISO timestamp.
+    - Promotes `policy_versions` row to status `'approved'`, provenance `'human-approved'`.
+    - Appends an immutable record to `audit_log` with prev_hash chaining.
+  - **Agent Step 6 & MCP (Action Plan & Jira MCP Generation):**
+    - `src/server/pipeline/action-plan.ts`: Generates 5 owner-assigned remediation items across Policy, Process, and System layers with explicit acceptance criteria and deadlines.
+    - `src/server/mcp/jira.ts`: Formats structured Jira ticket payloads with RBI references, and supports local offline fallback persistence to `data/jira_payloads.json` when live Jira MCP is not configured.
+  - **Agent Step 8 (Evidence Upload & Audit Closure Gate):**
+    - `src/server/pipeline/action-plan.ts`: Implements strict governance closure rule. Remediation items cannot be marked `'closed'` until verified evidence (`document_link`, `attestation`, `test_result`, `decision_note`) with SHA-256 hash is submitted.
+  - **UI & Cryptographic Audit Ledger:**
+    - `app/audit/page.tsx`: Live audit chain explorer displaying all SHA-256 blocks with `verifyChain()` cryptographic integrity button and real-time pass/tamper badges.
+- **Verification Commands Run:**
+  - `npm run test`: 36/36 tests passing across 8 test suites (`test/step8-governance-remediation.test.ts`, `test/step7-applicability-impact.test.ts`, `test/step6-synthetic-org.test.ts`, `test/step5-compare-ledger.test.ts`, `test/step4-lineage-admin.test.ts`, `test/step3-ingest.test.ts`, `test/step2-core.test.ts`, `test/api-health.test.ts`).
+  - `npm run typecheck`: 0 errors.
+  - `npm run lint`: 0 errors, 0 warnings.
+  - `npm run build`: 35/35 routes compiled and statically optimized with partial prerendering.
+- **Next Step:** Step 9 (Evaluation, Safety Hardening, and Adversarial Tests).

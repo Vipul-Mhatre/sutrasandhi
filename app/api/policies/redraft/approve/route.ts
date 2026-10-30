@@ -52,6 +52,6 @@ export async function POST(request: Request) {
     approvedBy,
     approvedAt: timestamp,
     auditEntryId: auditResult.id,
-    auditHash: auditResult.entryHash,
+    auditHash: auditResult.hash,
   });
 }

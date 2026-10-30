@@ -36,8 +36,14 @@ export interface TriLayerImpactSummary {
 export async function runTriLayerImpact(eventId: string = "evt-ecl-2026"): Promise<TriLayerImpactSummary> {
   const db = getDb();
 
-  // Clear existing impact links for idempotency
-  db.prepare("DELETE FROM impact_links").run();
+  // Clear existing impact links and dependent remediation records for idempotency
+  try {
+    db.prepare("DELETE FROM evidence").run();
+    db.prepare("DELETE FROM remediation_items").run();
+    db.prepare("DELETE FROM impact_links").run();
+  } catch {
+    // If tables don't exist yet in early tests, ignore
+  }
 
   // Retrieve binding obligations in force
   const obligations = db.prepare(`
@@ -60,6 +66,21 @@ export async function runTriLayerImpact(eventId: string = "evt-ecl-2026"): Promi
       gap_summary, old_span, new_span, model_confidence, is_confirmed,
       confirmed_by, confirmed_at, is_negative_control_violation
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      event_id = excluded.event_id,
+      obligation_id = excluded.obligation_id,
+      layer = excluded.layer,
+      target_type = excluded.target_type,
+      target_id = excluded.target_id,
+      relation = excluded.relation,
+      gap_summary = excluded.gap_summary,
+      old_span = excluded.old_span,
+      new_span = excluded.new_span,
+      model_confidence = excluded.model_confidence,
+      is_confirmed = excluded.is_confirmed,
+      confirmed_by = excluded.confirmed_by,
+      confirmed_at = excluded.confirmed_at,
+      is_negative_control_violation = excluded.is_negative_control_violation
   `);
 
   for (const l of allLinks) {

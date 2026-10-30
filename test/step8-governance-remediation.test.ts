@@ -5,7 +5,7 @@ import { generatePolicyRedraft } from "../src/server/pipeline/redraft";
 import { generateActionPlan, attachEvidence, closeRemediationItem } from "../src/server/pipeline/action-plan";
 import { generateJiraPayload } from "../src/server/mcp/jira";
 import { getDb } from "../src/server/db/connection";
-import { verifyChain } from "../src/server/audit/chain";
+import { verifyChain, appendAuditEntry } from "../src/server/audit/chain";
 
 describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests", () => {
   beforeAll(() => {
@@ -65,6 +65,15 @@ describe("Step 8 Governance, Policy Redraft, Action Plan & Audit Closure Tests",
         SET status = 'approved'
         WHERE id = ?
       `).run(v3Before.id);
+
+      appendAuditEntry({
+        actorName: approverName,
+        actorRole: "Chief Risk Officer",
+        action: "POLICY_REDRAFT_APPROVED",
+        entityType: "policy_version",
+        entityId: v3Before.id,
+        details: { policyId: "pol-credit-risk", versionLabel: "v3.0", approvedAt: timestamp },
+      });
 
       const v3After = db.prepare(`
         SELECT * FROM policy_versions WHERE id = ?

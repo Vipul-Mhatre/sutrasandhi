@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { getDb } from "../db/connection";
 import { generateJiraPayload, JiraTicketPayload } from "../mcp/jira";
 import { appendAuditEntry } from "../audit/chain";
@@ -145,15 +146,31 @@ export function generateActionPlan(assessmentId: string = "asmt_ecl_2026"): Acti
       acceptanceCriteria: raw.acceptanceCriteria,
     });
 
+    // Safely check if impactLinkId exists in impact_links table to satisfy foreign key
+    const impactExists = raw.impactLinkId
+      ? db.prepare("SELECT id FROM impact_links WHERE id = ?").get(raw.impactLinkId)
+      : null;
+    const resolvedImpactId = impactExists ? raw.impactLinkId : null;
+
     db.prepare(`
       INSERT INTO remediation_items (
         id, assessment_id, impact_link_id, layer, title, owner_role, due_date,
         acceptance_criteria_json, status, jira_ticket_json
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)
+      ON CONFLICT(id) DO UPDATE SET
+        assessment_id = excluded.assessment_id,
+        impact_link_id = excluded.impact_link_id,
+        layer = excluded.layer,
+        title = excluded.title,
+        owner_role = excluded.owner_role,
+        due_date = excluded.due_date,
+        acceptance_criteria_json = excluded.acceptance_criteria_json,
+        status = 'open',
+        jira_ticket_json = excluded.jira_ticket_json
     `).run(
       raw.id,
       assessmentId,
-      raw.impactLinkId || null,
+      resolvedImpactId,
       raw.layer,
       raw.title,
       raw.ownerRole,
@@ -217,11 +234,24 @@ export function attachEvidence(
   }
 
   const evidenceId = `ev_${remediationItemId}_${Date.now()}`;
+  const submittedBy = evidenceData.attachedBy || "Compliance Officer";
+  const submittedAt = new Date().toISOString();
+  const sha256 = crypto.createHash("sha256").update(evidenceData.referenceUri + (evidenceData.title || "")).digest("hex");
 
   db.prepare(`
-    INSERT INTO evidence (id, remediation_item_id, evidence_type, title, reference_uri)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(evidenceId, remediationItemId, evidenceData.evidenceType, evidenceData.title, evidenceData.referenceUri);
+    INSERT INTO evidence (
+      id, remediation_item_id, evidence_type, title, reference_uri, submitted_by, submitted_at, sha256
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    evidenceId,
+    remediationItemId,
+    evidenceData.evidenceType,
+    evidenceData.title,
+    evidenceData.referenceUri,
+    submittedBy,
+    submittedAt,
+    sha256
+  );
 
   // Update item status to evidence_submitted
   db.prepare("UPDATE remediation_items SET status = 'evidence_submitted' WHERE id = ?").run(remediationItemId);

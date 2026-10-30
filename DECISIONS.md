@@ -75,3 +75,11 @@ This log records every non-obvious architectural decision, deviation, and defaul
 ### Decision 14: Verifiable Level 3 Exposure Modeling with 5-Year Transitional Relief
 - **Context:** Judging criteria and prudential realism require realistic financial impact calculations rather than fabricated mock numbers. Commercial banks face substantial day-1 capital hits upon transitioning to ECL, but RBI Master Directions provide statutory 5-year transitional phase-in relief.
 - **Decision:** Computed deterministic provisioning deltas across 5 portfolio buckets over Demo Bank's ₹250,000 Cr loan book (₹742.5 Cr incurred &rarr; ₹1,642.0 Cr ECL, net delta +₹899.5 Cr). Calculated both unadjusted Day-1 CAR (16.14%, a -36 bps hit) and Year-1 transitional relief CAR (16.43%, absorbing 20% of net incremental charge for a net impact of only -7 bps). Grounded every rate directly in authentic RBI clauses with evidence citations.
+
+## Decision 15: Two-Tier Governance Gate, Strict Evidence Closure & Offline MCP Payloads
+- **Context:** Step 8 requires policy redrafts, HITL approvals, owner-assigned action plans, evidence closure gates, and Jira ticket generation without relying on external network dependencies.
+- **Alternatives Considered:**
+  1. Allowing immediate remediation closure via a simple checkbox without requiring evidence.
+  2. Requiring an active live Jira Cloud API token and throwing errors if not connected.
+  3. Enforcing mandatory evidence attachment with cryptographic SHA-256 digests before closure, and writing structured Jira payloads locally to `data/jira_payloads.json` if live MCP is absent.
+- **Decision:** Adopted alternative 3. Enforced an ironclad governance gate where remediation items throw `Error("Cannot close remediation item without verified evidence")` if no evidence has been submitted. Generated full Jira ticket payloads conforming to Atlassian schemas, persisting them offline in the local sandbox. Captured all HITL approvals (actor name, role, timestamp) directly into the immutable SHA-256 hash-chained audit ledger.

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ShieldCheck, CheckCircle2, AlertTriangle, Hash, Clock, User, ArrowDown } from "lucide-react";
+import { ShieldCheck, CheckCircle2, AlertTriangle, Hash, Clock, User } from "lucide-react";
 
 interface AuditEntry {
   id: number;
@@ -136,7 +136,7 @@ export default function AuditPage() {
           </div>
         ) : (
           <div className="divide-y divide-[#E4E2DC]">
-            {entries.map((entry, idx) => (
+            {entries.map((entry) => (
               <div key={entry.id} className="p-4 hover:bg-[#FAF9F6]/50 transition-colors space-y-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
