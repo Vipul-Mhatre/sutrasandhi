@@ -1,0 +1,53 @@
+{
+  "fetchedAt": "2026-10-30T09:15:00.207Z",
+  "records": [
+    {
+      "key": "doc-ecl-2026",
+      "url": "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NOTI38210520250267EEAA9BC64BFFA6538B1699BCCC37.PDF",
+      "ok": false,
+      "httpCode": "200",
+      "note": "Response was not a PDF (bot-check HTML page)."
+    },
+    {
+      "key": "doc-irac-2025",
+      "url": "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NT82D77886396CE0430A81D969BFCFF36677.PDF",
+      "ok": false,
+      "httpCode": "200",
+      "note": "Response was not a PDF (bot-check HTML page)."
+    },
+    {
+      "key": "doc-ecl-draft-2025",
+      "url": "https://rbidocs.rbi.org.in/rdocs/content/pdfs/Utkarsh202910042026.pdf",
+      "ok": false,
+      "httpCode": "200",
+      "note": "Response was not a PDF (bot-check HTML page)."
+    },
+    {
+      "key": "doc-relief-2018",
+      "url": null,
+      "ok": false,
+      "note": "No actualPdfUrl captured during source audit (RBI page blocked or no PDF link)."
+    },
+    {
+      "key": "doc-relief-repeal-2026",
+      "url": "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NT437415F85ACBA048D5AF1481C49F65FD87.PDF",
+      "ok": false,
+      "httpCode": "200",
+      "note": "Response was not a PDF (bot-check HTML page)."
+    },
+    {
+      "key": "doc-amend-credit-risk-2026",
+      "url": "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NT396D672E2BFD4B434892C8F03B887A20E5.PDF",
+      "ok": false,
+      "httpCode": "200",
+      "note": "Response was not a PDF (bot-check HTML page)."
+    },
+    {
+      "key": "doc-amend-stressed-assets-2026",
+      "url": "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NOT40716512B4DD71483093A4BFA8832016C5.PDF",
+      "ok": false,
+      "httpCode": "200",
+      "note": "Response was not a PDF (bot-check HTML page)."
+    }
+  ]
+}

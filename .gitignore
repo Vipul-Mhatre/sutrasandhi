@@ -23,6 +23,17 @@
 # misc
 .DS_Store
 *.pem
+mise.toml
+.mise.toml
+.tool-versions
+
+# generated sqlite - rebuild via npm run demo:prepare, never commit
+data/sutrasandhi.db*
+data/snapshots/*.sqlite
+data/snapshots/*.sqlite.json
+data/snapshots/golden_demo.json
+data/pdfs/*.pdf
+data/jira_payloads.json
 
 # debug
 npm-debug.log*
