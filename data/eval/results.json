@@ -1,14 +1,14 @@
 {
-  "timestamp": "2026-10-30T02:40:34.829Z",
+  "timestamp": "2026-10-30T03:18:53.806Z",
   "metrics": {
     "lineagePrecision": 100,
     "lineageRecall": 100,
     "spanVerificationRate": 100,
     "negativeControlFpRate": 0,
     "auditChainValid": true,
-    "auditChainBlocks": 236,
-    "snapshotLatencyMs": 1.16,
-    "restoreLatencyMs": 4.2,
+    "auditChainBlocks": 247,
+    "snapshotLatencyMs": 3.01,
+    "restoreLatencyMs": 11.44,
     "exposureDeltaCr": 899.5,
     "capitalImpactBps": 36
   },
@@ -17,7 +17,7 @@
     "totalSections": 22,
     "totalParagraphs": 33,
     "totalObligations": 28,
-    "totalImpactLinks": 13
+    "totalImpactLinks": 14
   },
   "guardrails": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "Audit Chain Cryptographic Immutability",
       "passed": true,
-      "measuredValue": "Valid (236 chained blocks)",
+      "measuredValue": "Valid (247 chained blocks)",
       "description": "SHA-256 block-by-block hash verification preventing tampering, deletion, or back-dating."
     },
     {
@@ -53,7 +53,7 @@
     {
       "name": "Sub-Second Snapshot & Rollback Latency",
       "passed": true,
-      "measuredValue": "1.16ms snap / 4.2ms restore",
+      "measuredValue": "3.01ms snap / 11.44ms restore",
       "description": "Synchronous WAL checkpoint snapshot and restore enabling 1-click administrative pipeline rollback."
     }
   ]
