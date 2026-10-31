@@ -386,7 +386,7 @@ export async function GET(request: Request) {
         const reg = String(doc.region).toUpperCase();
         if (reg === "KSA") return "SAMA";
         if (reg === "UAE") return "CBUAE";
-        if (reg === "INDIA") return "RBI";₹
+        if (reg === "INDIA") return "RBI";
         if (reg === "AFRICA" || reg === "GHANA") return "Bank of Ghana";
       }
       try {
