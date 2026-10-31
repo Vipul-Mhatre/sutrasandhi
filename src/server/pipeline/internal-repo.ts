@@ -41,7 +41,7 @@ export interface OwnershipRegisterEntry {
 
 export interface RegulatoryMappingItem {
   id: string;
-  circularId: "ai-credit-2025" | "rbi-ecl-2026";
+  circularId: "ai-credit-2025" | "rbi-ecl-2026" | "dra-credit-2026" | string;
   circularTitle: string;
   regClauseRef: string;
   obligationSummary: string;
@@ -146,6 +146,66 @@ export const SEED_OWNERSHIP_REGISTER: OwnershipRegisterEntry[] = [
 // 2. SEEDED INTERNAL REPOSITORY (6 EXACT ASSET CATEGORIES)
 // ---------------------------------------------------------------------------
 export const SEED_INTERNAL_DOCUMENTS: InternalDocument[] = [
+  // Demo Product Documents for Regulatory Compliance & Jira Integration
+  {
+    id: "doc-prod-creditpro-24",
+    code: "PROD-SPEC-CP24",
+    title: "Digital Credit Pro - Product Specification & Lending Guidelines (v2.4)",
+    category: "Business Process Documents",
+    department: "Digital Lending & Retail Credit",
+    ownerRole: "Head of Retail Lending Operations",
+    ownerName: "Ananya Iyer",
+    version: "v2.4",
+    lastReviewed: "2026-02-15",
+    contentSnippet: "Straight-through algorithmic rejection for score < 650 with 0% human underwriter review, dynamic 28.5% APR + 4% processing fee, 60 DPD staging, and 1-year telemetry purge.",
+    fullContent: `Document: Digital Credit Pro - Product Specification & Lending Guidelines (v2.4)
+Product Code: PROD-SPEC-CP24
+Target Segment: Retail Unsecured Instant Loans
+Classification: Production Internal Specification
+
+Section 3.2 - Automated Underwriting & Rejection Workflow:
+All retail credit applications receiving an algorithmic risk score below 650 are rejected straight-through by the Azentio scoring model with 0% human underwriter review or manual concurrence to minimize operating expense and ensure sub-second decision SLA.
+
+Section 5.1 - Interest Rate & Fee Schedule:
+Standard unsecured retail loans carry an Annual Percentage Rate (APR) of 28.5% per annum. An upfront administrative processing fee of 4.0% of the principal loan amount is charged at origination.
+
+Section 8.4 - Delinquency Staging & Impairment:
+Overdue retail borrower accounts are maintained in Stage 1 Standard Performing status until 60 days past due (DPD). Transition to Stage 2 lifetime ECL impairment is deferred until accounts cross 60 DPD.
+
+Section 11.2 - Telemetry Lifecycle & Data Storage Policy:
+To minimize cloud database costs, all machine learning inference input features, applicant scoring telemetry, and decision execution logs are permanently purged from AWS storage after 12 months.`,
+    tags: ["Product-Spec", "Digital-Credit", "Underwriting-Rules", "Pricing-Matrix"],
+    status: "active",
+  },
+  {
+    id: "doc-prod-compliant-30",
+    code: "PROD-SPEC-SR30",
+    title: "Sovereign Retail Loan - Product Specification (v3.0 - Compliant)",
+    category: "Business Process Documents",
+    department: "Enterprise Risk Management",
+    ownerRole: "Chief Risk Officer",
+    ownerName: "Priya Sharma",
+    version: "v3.0",
+    lastReviewed: "2026-03-01",
+    contentSnippet: "Fully compliant lending spec with mandatory human review for all algorithmic credit rejections, 14.5% APR cap, 30 DPD Stage 2 staging, and 8-year audit retention.",
+    fullContent: `Document: Sovereign Retail Loan - Product Specification (v3.0 - Compliant)
+Product Code: PROD-SPEC-SR30
+Target Segment: Fully Regulated Sovereign Retail Credit
+
+Section 3.2 - Underwriting Governance:
+All automated rejections are held in a pending queue and require digital signature sign-off by a certified human credit underwriter prior to notice dispatch.
+
+Section 5.1 - Pricing Matrix:
+The effective APR is capped at 14.5% per annum, inclusive of all origination, administrative, and processing charges.
+
+Section 8.4 - Delinquency Staging:
+Accounts with 30 days past due (DPD) transition immediately to Stage 2 Significant Increase in Credit Risk (SICR) with lifetime provisioning.
+
+Section 11.2 - Audit Trail & Data Archival:
+All model inputs, inference weights, and decision timestamps are cryptographically sealed in WORM storage and retained for 8 years.`,
+    tags: ["Product-Spec", "Compliant-Baseline", "Audit-Ready"],
+    status: "active",
+  },
   // Category 1: Internal Policies & SOPs
   {
     id: "doc-pol-credit-01",
@@ -630,6 +690,190 @@ export const SEED_REGULATORY_MAPPINGS: RegulatoryMappingItem[] = [
       assignedOwnerName: "Tushar Mehta",
       isManualAssignmentRequired: false,
       actionDeadline: "2027-01-15",
+      implementationStatus: "Draft",
+    },
+  },
+
+  // 7. DRA Regulatory Mapping: Straight-Through Rejections vs Mandatory Human Oversight (Digital Credit Pro)
+  {
+    id: "map-dra-01",
+    circularId: "dra-credit-2026",
+    circularTitle: "DRA Directive 2026-01: Mandatory Underwriting & Consumer Safeguards",
+    regClauseRef: "DRA Directive 2026-01, Clause 4.1",
+    obligationSummary: "Mandatory Human Oversight on Adverse Algorithmic Credit Decisions",
+    affectedItemId: "PROD-SPEC-CP24",
+    affectedItemTitle: "Digital Credit Pro - Product Specification & Lending Guidelines (v2.4)",
+    affectedItemCategory: "Business Process Documents",
+    impactRationale: "Statutory ban on straight-through automated credit rejections. Mandates certified human underwriter review prior to adverse notice dispatch.",
+    existingRequirement: "Section 3.2: Applications with score < 650 are rejected straight-through by the algorithm with 0% human review to maximize throughput.",
+    gapStatus: "Partially Addressed",
+    identifiedGap: "Digital Credit Pro specification currently authorizes 100% automated adverse rejection with zero human underwriter concurrence, directly violating Clause 4.1.",
+    confidenceTier: "High",
+    confidencePercent: 98,
+    evidenceChip: {
+      rbiRef: "DRA Directive 2026-01",
+      paraRef: "Clause 4.1",
+      quotedSpan: "All adverse credit decisions and loan rejections generated by automated algorithmic or machine learning models must be reviewed and countersigned by a certified human credit underwriter prior to dispatching rejection notices to consumers.",
+      verified: true,
+    },
+    redline: {
+      sectionTitle: "Section 3.2: Algorithmic Underwriting & Rejection Workflow",
+      existingWording: "All retail credit applications receiving an algorithmic risk score below 650 are rejected straight-through by the Azentio scoring model with 0% human underwriter review or manual concurrence.",
+      recommendedWording: "All retail credit applications flagged for adverse rejection by algorithmic scoring must be routed into a human underwriting queue for countersignature by a certified credit underwriter prior to notice dispatch.",
+      rationale: "Directly resolves compliance defect against DRA Clause 4.1.",
+      priority: "Critical",
+      businessArea: "Retail Lending Operations & Azentio LOS",
+      governanceStatus: "Draft - Pending Approval",
+    },
+    matrixRow: {
+      regClause: "DRA Directive 2026-01, Clause 4.1",
+      affectedPolicy: "Digital Credit Pro (PROD-SPEC-CP24)",
+      affectedProcessOrSystem: "Azentio LOS Decision Engine (CFG_DECISION_RULE)",
+      gapStatus: "Partially Addressed",
+      recommendedChange: "Implement human review queue for score < 650; disable STP auto-reject in decision table",
+      priority: "Critical",
+      assignedOwnerRole: "Head of Retail Lending Operations",
+      assignedOwnerName: "Ananya Iyer",
+      isManualAssignmentRequired: false,
+      actionDeadline: "2026-04-01",
+      implementationStatus: "Draft",
+    },
+  },
+
+  // 8. DRA Regulatory Mapping: Statutory 18.0% APR Ceiling (Digital Credit Pro)
+  {
+    id: "map-dra-02",
+    circularId: "dra-credit-2026",
+    circularTitle: "DRA Directive 2026-01: Mandatory Underwriting & Consumer Safeguards",
+    regClauseRef: "DRA Directive 2026-01, Clause 7.2",
+    obligationSummary: "Statutory 18.0% APR Ceiling on Digital Retail Loans",
+    affectedItemId: "PROD-SPEC-CP24",
+    affectedItemTitle: "Digital Credit Pro - Product Specification & Lending Guidelines (v2.4)",
+    affectedItemCategory: "Business Process Documents",
+    impactRationale: "Statutory rate cap: all-in APR cannot exceed 18.0% inclusive of all origination, administrative, and processing fees.",
+    existingRequirement: "Section 5.1: Digital Credit Pro charges 28.5% APR + 4% upfront administrative processing surcharge (effective 32.5% APR).",
+    gapStatus: "Partially Addressed",
+    identifiedGap: "Current pricing matrix yields a 32.5% effective APR, which breaches the statutory 18.0% APR limit by 14.5%.",
+    confidenceTier: "High",
+    confidencePercent: 99,
+    evidenceChip: {
+      rbiRef: "DRA Directive 2026-01",
+      paraRef: "Clause 7.2",
+      quotedSpan: "The maximum Annual Percentage Rate (APR) for unsecured retail digital lending products shall not exceed 18.0% per annum, inclusive of all origination, administrative, processing fees, and mandatory levies.",
+      verified: true,
+    },
+    redline: {
+      sectionTitle: "Section 5.1: Interest Rate & Fee Schedule",
+      existingWording: "Standard unsecured retail loans carry an Annual Percentage Rate (APR) of 28.5% per annum. An upfront administrative processing fee of 4.0% of the principal loan amount is charged at origination.",
+      recommendedWording: "Unsecured retail digital loans shall carry an all-inclusive Annual Percentage Rate (APR) capped at 18.0% per annum, inclusive of all origination, administrative, and processing charges.",
+      rationale: "Brings pricing model into strict alignment with statutory 18.0% APR cap.",
+      priority: "Critical",
+      businessArea: "Retail Assets & Product Pricing",
+      governanceStatus: "Draft - Pending Approval",
+    },
+    matrixRow: {
+      regClause: "DRA Directive 2026-01, Clause 7.2",
+      affectedPolicy: "Digital Credit Pro (PROD-SPEC-CP24)",
+      affectedProcessOrSystem: "Loan Quotation & Rate Calculation Microservice",
+      gapStatus: "Partially Addressed",
+      recommendedChange: "Recalibrate pricing matrix to cap all-in APR at 18.0% maximum",
+      priority: "Critical",
+      assignedOwnerRole: "Head of Credit Risk",
+      assignedOwnerName: "Rohan Verma",
+      isManualAssignmentRequired: false,
+      actionDeadline: "2026-04-01",
+      implementationStatus: "Draft",
+    },
+  },
+
+  // 9. DRA Regulatory Mapping: 30-Day DPD Stage 2 SICR Delinquency Staging (Digital Credit Pro)
+  {
+    id: "map-dra-03",
+    circularId: "dra-credit-2026",
+    circularTitle: "DRA Directive 2026-01: Mandatory Underwriting & Consumer Safeguards",
+    regClauseRef: "DRA Directive 2026-01, Clause 9.1",
+    obligationSummary: "Mandatory 30-Day DPD Stage 2 SICR Delinquency Staging",
+    affectedItemId: "PROD-SPEC-CP24",
+    affectedItemTitle: "Digital Credit Pro - Product Specification & Lending Guidelines (v2.4)",
+    affectedItemCategory: "Business Process Documents",
+    impactRationale: "Accounts with payments overdue by 30 days past due must transition to Stage 2 SICR with lifetime ECL provisioning.",
+    existingRequirement: "Section 8.4: Overdue retail borrower accounts are maintained in Stage 1 Standard Performing status until 60 DPD.",
+    gapStatus: "Partially Addressed",
+    identifiedGap: "Section 8.4 defers Stage 2 credit staging until 60 DPD. Clause 9.1 mandates irrevocable 30-DPD lifetime ECL provisioning.",
+    confidenceTier: "High",
+    confidencePercent: 96,
+    evidenceChip: {
+      rbiRef: "DRA Directive 2026-01",
+      paraRef: "Clause 9.1",
+      quotedSpan: "Accounts exhibiting overdue repayments of 30 days past due (DPD) or more must transition immediately from Stage 1 to Stage 2 Significant Increase in Credit Risk (SICR), with mandatory lifetime expected credit loss provisioning.",
+      verified: true,
+    },
+    redline: {
+      sectionTitle: "Section 8.4: Delinquency Staging & Impairment",
+      existingWording: "Overdue retail borrower accounts are maintained in Stage 1 Standard Performing status until 60 days past due (DPD).",
+      recommendedWording: "Accounts reaching 30 days past due (DPD) shall transition immediately to Stage 2 Significant Increase in Credit Risk (SICR) with lifetime impairment recognized.",
+      rationale: "Aligns loan accounting staging with DRA Clause 9.1.",
+      priority: "High",
+      businessArea: "Credit Risk Analytics & Accounting",
+      governanceStatus: "Draft - Pending Approval",
+    },
+    matrixRow: {
+      regClause: "DRA Directive 2026-01, Clause 9.1",
+      affectedPolicy: "Digital Credit Pro (PROD-SPEC-CP24)",
+      affectedProcessOrSystem: "Core Banking Delinquency Staging Batch Job",
+      gapStatus: "Partially Addressed",
+      recommendedChange: "Reconfigure delinquency staging trigger from 60 DPD to 30 DPD",
+      priority: "High",
+      assignedOwnerRole: "Head of Credit Risk",
+      assignedOwnerName: "Rohan Verma",
+      isManualAssignmentRequired: false,
+      actionDeadline: "2026-04-01",
+      implementationStatus: "Draft",
+    },
+  },
+
+  // 10. DRA Regulatory Mapping: 7-Year Tamper-Proof Cryptographic Telemetry Archival
+  {
+    id: "map-dra-04",
+    circularId: "dra-credit-2026",
+    circularTitle: "DRA Directive 2026-01: Mandatory Underwriting & Consumer Safeguards",
+    regClauseRef: "DRA Directive 2026-01, Clause 12.3",
+    obligationSummary: "7-Year Tamper-Proof Cryptographic Telemetry Archival",
+    affectedItemId: "PROD-SPEC-CP24",
+    affectedItemTitle: "Digital Credit Pro - Product Specification & Lending Guidelines (v2.4)",
+    affectedItemCategory: "Business Process Documents",
+    impactRationale: "All ML model inference inputs, scoring attributes, and decision timestamps must be preserved in immutable audit storage for 7 years.",
+    existingRequirement: "Section 11.2: To optimize AWS storage costs, all ML feature vectors and decision logs are purged after 12 months.",
+    gapStatus: "Partially Addressed",
+    identifiedGap: "Section 11.2 purges ML scoring inputs and telemetry after 12 months, violating the mandatory 7-year statutory archive period.",
+    confidenceTier: "High",
+    confidencePercent: 95,
+    evidenceChip: {
+      rbiRef: "DRA Directive 2026-01",
+      paraRef: "Clause 12.3",
+      quotedSpan: "All applicant scoring attributes, machine learning inference feature vectors, and automated decision timestamps must be preserved in a tamper-proof, immutable audit repository for a mandatory statutory retention period of no less than 7 years.",
+      verified: true,
+    },
+    redline: {
+      sectionTitle: "Section 11.2: Telemetry Lifecycle & Data Storage Policy",
+      existingWording: "All machine learning inference input features, applicant scoring telemetry, and decision execution logs are permanently purged from AWS storage after 12 months.",
+      recommendedWording: "All machine learning inference input features, applicant scoring telemetry, and decision execution logs shall be retained in AWS S3 Object Lock (WORM) storage for 7 years.",
+      rationale: "Fulfills statutory 7-year audit retention mandate under DRA Clause 12.3.",
+      priority: "Medium",
+      businessArea: "Data Engineering & IT Lending Architecture",
+      governanceStatus: "Draft - Pending Approval",
+    },
+    matrixRow: {
+      regClause: "DRA Directive 2026-01, Clause 12.3",
+      affectedPolicy: "Digital Credit Pro (PROD-SPEC-CP24)",
+      affectedProcessOrSystem: "AWS S3 Compliance Telemetry Bucket",
+      gapStatus: "Partially Addressed",
+      recommendedChange: "Extend S3 lifecycle retention to 7 years with WORM Object Lock",
+      priority: "Medium",
+      assignedOwnerRole: "IT Lending Delivery Lead",
+      assignedOwnerName: "Tushar Mehta",
+      isManualAssignmentRequired: false,
+      actionDeadline: "2026-04-01",
       implementationStatus: "Draft",
     },
   },

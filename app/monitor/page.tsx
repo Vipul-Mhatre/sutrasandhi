@@ -26,6 +26,10 @@ import {
   Minimize2,
   Maximize2,
   PanelRightClose,
+  AlertTriangle,
+  CheckCircle2,
+  Ticket,
+  FolderKanban,
 } from "lucide-react";
 import * as Diff from "diff";
 import { AddSourceModal } from "./AddSourceModal";
@@ -50,9 +54,10 @@ interface AlignedDiffItem {
 }
 
 export default function MonitorCommandCenterPage() {
-  // Navigation & Region State
-  const [activeRegion, setActiveRegion] = useState<string>("SAMA");
+  // Navigation & Region State - Include Demo Regulatory Authority (DRA)
+  const [activeRegion, setActiveRegion] = useState<string>("DRA");
   const [regionsList, setRegionsList] = useState<RegionCard[]>([
+    { id: "DRA", name: "DRA (Demo Authority)", country: "Demo Regulatory Authority", badge: "⚖️", docCount: 2, activePillar: "Digital Lending & Consumer Protection Directives" },
     { id: "SAMA", name: "SAMA", country: "Saudi Arabia", badge: "🇸🇦", docCount: 10, activePillar: "Responsible Finance & AI Governance Framework" },
     { id: "CBUAE", name: "CBUAE", country: "UAE", badge: "🇦🇪", docCount: 10, activePillar: "Capital Adequacy & Corporate Governance Standards" },
     { id: "RBI", name: "RBI", country: "India", badge: "🇮🇳", docCount: 10, activePillar: "Commercial Bank Asset Classification & ECL Framework" },
@@ -68,7 +73,7 @@ export default function MonitorCommandCenterPage() {
 
   // Workspace Layout & Panel Sizing State (Expand / Shrink / Fullscreen / Hide Assistant)
   const [layoutMode, setLayoutMode] = useState<"default" | "flow-expanded" | "diff-expanded">("default");
-  const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(true);
   const [isGraphFullscreen, setIsGraphFullscreen] = useState<boolean>(false);
   const [isDiffFullscreen, setIsDiffFullscreen] = useState<boolean>(false);
 
@@ -123,7 +128,10 @@ export default function MonitorCommandCenterPage() {
   const [diffItems, setDiffItems] = useState<AlignedDiffItem[]>([]);
   const [loadingDiff, setLoadingDiff] = useState<boolean>(false);
 
-  // AI Assistant State
+  // AI Assistant & JIRA Integration State
+  const [selectedProductDocId, setSelectedProductDocId] = useState<string>("doc-prod-creditpro-24");
+  const [createdTickets, setCreatedTickets] = useState<Record<string, { key: string; url: string }>>({});
+  const [creatingTicketId, setCreatingTicketId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<
     Array<{
       sender: "user" | "assistant";
@@ -133,6 +141,20 @@ export default function MonitorCommandCenterPage() {
       effectiveDate?: string;
       sources?: Array<{ id: string; ref: string; title: string; docId: string; paraId?: string }>;
       modelUsed?: string;
+      hasConflict?: boolean;
+      errorSummary?: string;
+      conflicts?: Array<{
+        id: string;
+        title: string;
+        clauseRef: string;
+        productViolation: string;
+        severity: "Critical" | "High" | "Medium";
+        acceptanceCriteria: string[];
+        suggestedJiraSummary?: string;
+        suggestedJiraDescription?: string;
+      }>;
+      productDocTitle?: string;
+      regPolicyTitle?: string;
     }>
   >([]);
   const [chatInput, setChatInput] = useState<string>("");
@@ -269,10 +291,12 @@ export default function MonitorCommandCenterPage() {
         const docBLabel = docBNode?.ref || docBNode?.label || docBId;
         const docALabel = docANode?.ref || docANode?.label || docAId;
 
-        const query =
-          docAId === docBId
-            ? `What are the core obligations and supervisory requirements in ${docBLabel}?`
-            : `What are the key obligations and differences between ${docALabel} and ${docBLabel}?`;
+        const isDRA = activeRegion === "DRA" || docBId.includes("dra");
+        const query = isDRA
+          ? `Audit product document Digital Credit Pro v2.4 against ${docBLabel}: summarise regulatory policy conflicts and required acceptance criteria`
+          : docAId === docBId
+          ? `What are the core obligations and supervisory requirements in ${docBLabel}?`
+          : `What are the key obligations and differences between ${docALabel} and ${docBLabel}?`;
 
         const res = await fetch("/api/assistant/chat", {
           method: "POST",
@@ -282,6 +306,8 @@ export default function MonitorCommandCenterPage() {
             docAId,
             docBId,
             region: activeRegion,
+            productDocId: selectedProductDocId,
+            auditMode: isDRA,
           }),
         });
         const data = await res.json();
@@ -298,6 +324,11 @@ export default function MonitorCommandCenterPage() {
               effectiveDate: data.effectiveDate,
               sources: data.sources,
               modelUsed: data.modelUsed,
+              hasConflict: data.hasConflict,
+              errorSummary: data.errorSummary,
+              conflicts: data.conflicts,
+              productDocTitle: data.productDocTitle,
+              regPolicyTitle: data.regPolicyTitle,
             },
           ]);
         }
@@ -313,7 +344,7 @@ export default function MonitorCommandCenterPage() {
     return () => {
       ignore = true;
     };
-  }, [docAId, docBId, activeRegion, nodes]);
+  }, [docAId, docBId, activeRegion, nodes, selectedProductDocId]);
 
   // Handle DAG Node Selection: Automatically select node as docB and direct parent as docA
   const handleSelectDAGNode = (nodeId: string, parentNodeId?: string) => {
@@ -333,7 +364,7 @@ export default function MonitorCommandCenterPage() {
   };
 
   // Send Custom Query to AI Assistant
-  const handleSendChat = async (promptText: string) => {
+  const handleSendChat = async (promptText: string, productDocOverride?: string, auditOverride?: boolean) => {
     const query = promptText.trim();
     if (!query || aiLoading) return;
 
@@ -342,6 +373,7 @@ export default function MonitorCommandCenterPage() {
     setAiLoading(true);
 
     try {
+      const prodDocToUse = productDocOverride || selectedProductDocId;
       const res = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -350,6 +382,8 @@ export default function MonitorCommandCenterPage() {
           docAId,
           docBId,
           region: activeRegion,
+          productDocId: prodDocToUse,
+          auditMode: auditOverride !== undefined ? auditOverride : Boolean(prodDocToUse),
         }),
       });
       const data = await res.json();
@@ -363,6 +397,11 @@ export default function MonitorCommandCenterPage() {
           effectiveDate: data.effectiveDate,
           sources: data.sources,
           modelUsed: data.modelUsed,
+          hasConflict: data.hasConflict,
+          errorSummary: data.errorSummary,
+          conflicts: data.conflicts,
+          productDocTitle: data.productDocTitle,
+          regPolicyTitle: data.regPolicyTitle,
         },
       ]);
     } catch (err) {
@@ -376,6 +415,145 @@ export default function MonitorCommandCenterPage() {
       ]);
     } finally {
       setAiLoading(false);
+    }
+  };
+
+  // Trigger audit for selected Product Document
+  const handleAuditProductDoc = (prodDocId?: string) => {
+    const docIdToUse = prodDocId || selectedProductDocId;
+    const targetDocNode = nodes.find((n) => n.id === docBId);
+    const targetLabel = targetDocNode?.ref || targetDocNode?.label || docBId;
+    const prodDocName =
+      docIdToUse === "doc-prod-compliant-30"
+        ? "Sovereign Retail Loan Spec (v3.0 - Compliant)"
+        : "Digital Credit Pro Specification (v2.4 - Non-Compliant)";
+
+    const promptText = `Audit product document "${prodDocName}" against regulatory policy ${targetLabel}: summarise regulatory conflicts and required acceptance criteria`;
+    handleSendChat(promptText, docIdToUse, true);
+  };
+
+  // Create Individual JIRA Ticket
+  const handleCreateJiraTicket = async (
+    conflict: {
+      id: string;
+      title: string;
+      clauseRef: string;
+      productViolation: string;
+      severity: string;
+      acceptanceCriteria: string[];
+      suggestedJiraSummary?: string;
+      suggestedJiraDescription?: string;
+    },
+    errorSummary?: string,
+    regTitle?: string,
+    prodTitle?: string
+  ) => {
+    setCreatingTicketId(conflict.id);
+    try {
+      const summary = conflict.suggestedJiraSummary || `[Compliance Defect] ${conflict.title}`;
+      const description = `### Regulatory Compliance Conflict
+**Regulatory Authority:** Demo Regulatory Authority (DRA)
+**Regulatory Directive:** ${regTitle || "DRA Directive 2026-01"}
+**Violated Clause:** ${conflict.clauseRef}
+**Impacted Product Document:** ${prodTitle || "Digital Credit Pro Specification v2.4"}
+**Product Violation:** ${conflict.productViolation}
+
+### Error Summary:
+${errorSummary || "Product document conflicts with statutory regulatory directives."}
+
+### Required Acceptance Criteria:
+${conflict.acceptanceCriteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
+
+### Generated By:
+SutraSandhi AI Compliance Assistant (Direct JIRA Cloud Sync)`;
+
+      const res = await fetch("/api/jira/create-ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary,
+          description,
+          acceptanceCriteria: conflict.acceptanceCriteria,
+          priority: conflict.severity === "Critical" ? "Highest" : conflict.severity === "High" ? "High" : "Medium",
+          issueType: "Task",
+          labels: ["regulatory-conflict", "dra-compliance", "ai-assistant"],
+          metadata: {
+            regClause: conflict.clauseRef,
+            productDoc: prodTitle,
+          },
+        }),
+      });
+
+      const data = await res.json();
+      if (data.key && data.url) {
+        setCreatedTickets((prev) => ({
+          ...prev,
+          [conflict.id]: { key: data.key, url: data.url },
+        }));
+      }
+    } catch (err) {
+      console.error("Failed to create Jira ticket:", err);
+    } finally {
+      setCreatingTicketId(null);
+    }
+  };
+
+  // Create Consolidated Master JIRA Ticket for all detected conflicts
+  const handleCreateMasterJiraTicket = async (
+    conflicts: any[],
+    errorSummary: string,
+    regTitle?: string,
+    prodTitle?: string
+  ) => {
+    setCreatingTicketId("master");
+    try {
+      const allAcceptanceCriteria: string[] = [];
+      conflicts.forEach((c) => {
+        if (Array.isArray(c.acceptanceCriteria)) {
+          allAcceptanceCriteria.push(...c.acceptanceCriteria);
+        }
+      });
+
+      const summary = `[Regulatory Compliance Master] Remediate Product Conflicts with ${regTitle || "DRA Directive 2026-01"}`;
+      const description = `### Regulatory Compliance Audit Error Summary
+${errorSummary}
+
+### Impacted Product:
+${prodTitle || "Digital Credit Pro Specification v2.4"}
+
+### Regulatory Breaches Identified:
+${conflicts.map((c, idx) => `${idx + 1}. **${c.clauseRef}**: ${c.productViolation}`).join("\n")}
+
+### Consolidated Acceptance Criteria:
+${allAcceptanceCriteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
+
+### Generated By:
+SutraSandhi AI Compliance Assistant (Direct JIRA Cloud Sync)`;
+
+      const res = await fetch("/api/jira/create-ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary,
+          description,
+          acceptanceCriteria: allAcceptanceCriteria,
+          priority: "Highest",
+          issueType: "Task",
+          labels: ["regulatory-master-action", "ai-audit", "compliance-defect"],
+        }),
+      });
+
+      const data = await res.json();
+      if (data.key && data.url) {
+        setCreatedTickets((prev) => ({
+          ...prev,
+          master: { key: data.key, url: data.url },
+        }));
+      }
+    } catch (err) {
+      console.error("Failed to create master Jira ticket:", err);
+    } finally {
+      setCreatingTicketId(null);
     }
   };
 
@@ -839,7 +1017,7 @@ export default function MonitorCommandCenterPage() {
             </div>
 
             {/* ===============================================================
-                COLUMN 3: AI ASSISTANT
+                COLUMN 3: AI ASSISTANT WITH REAL JIRA INTEGRATION
             =============================================================== */}
             <div
               className={`h-full flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all duration-300 ease-in-out ${
@@ -877,10 +1055,44 @@ export default function MonitorCommandCenterPage() {
                 </div>
               </div>
 
+              {/* Product Document Selection & Audit Toolbar */}
+              <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-col gap-1.5 shrink-0">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Product Document:
+                  </span>
+                  <span className="text-[9px] font-mono font-medium text-slate-400">
+                    JIRA Sync: KAN
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={selectedProductDocId}
+                    onChange={(e) => {
+                      setSelectedProductDocId(e.target.value);
+                      handleAuditProductDoc(e.target.value);
+                    }}
+                    className="flex-1 text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-800 font-medium truncate focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="doc-prod-creditpro-24">Digital Credit Pro v2.4 (Conflicts / Non-Compliant)</option>
+                    <option value="doc-prod-compliant-30">Sovereign Retail Loan v3.0 (Compliant Baseline)</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleAuditProductDoc()}
+                    disabled={aiLoading}
+                    className="px-2.5 py-1 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-50"
+                    title="Audit selected product document against the regulatory policy"
+                  >
+                    Audit
+                  </button>
+                </div>
+              </div>
+
               {/* Conversation & Structured Feed */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30">
                 {chatMessages.map((msg, idx) => (
-                  <div key={idx} className="space-y-2">
+                  <div key={idx} className="space-y-3">
                     {msg.sender === "user" ? (
                       /* User Question Bubble */
                       <div className="flex justify-end">
@@ -898,7 +1110,73 @@ export default function MonitorCommandCenterPage() {
                           </div>
                         )}
 
-                        {/* Bullet Points of Extracted Obligations */}
+                        {/* ERROR SUMMARY BANNER - ONLY SHOWN IF SUMMARY OF REGULATORY POLICIES CONFLICT */}
+                        {msg.hasConflict && msg.errorSummary && (
+                          <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 space-y-2.5 shadow-xs">
+                            <div className="flex items-start gap-2.5">
+                              <div className="w-6 h-6 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">
+                                    Regulatory Policy Conflict Detected
+                                  </span>
+                                  <span className="text-[10px] font-mono text-rose-700">
+                                    JIRA Integration Active
+                                  </span>
+                                </div>
+                                <h4 className="text-xs font-bold text-rose-950 mt-1">
+                                  AI Compliance Error Summary
+                                </h4>
+                                <p className="text-xs text-rose-900 mt-1 leading-relaxed font-medium">
+                                  {msg.errorSummary}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Consolidated Master JIRA Ticket creation button */}
+                            {msg.conflicts && msg.conflicts.length > 0 && (
+                              <div className="pt-2 border-t border-rose-200/80 flex items-center justify-between gap-2 flex-wrap">
+                                <span className="text-[10px] text-rose-700 font-medium">
+                                  {msg.conflicts.length} statutory violations found in {msg.productDocTitle || "Product Document"}
+                                </span>
+                                {createdTickets["master"] ? (
+                                  <a
+                                    href={createdTickets["master"].url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-3 py-1.5 rounded-lg transition-colors"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>Created: {createdTickets["master"].key} (View in Jira ↗)</span>
+                                  </a>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={creatingTicketId === "master"}
+                                    onClick={() => handleCreateMasterJiraTicket(msg.conflicts!, msg.errorSummary!, msg.regPolicyTitle, msg.productDocTitle)}
+                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-rose-700 hover:bg-rose-800 border border-rose-800 px-3 py-1.5 rounded-lg transition-all shadow-xs disabled:opacity-50"
+                                  >
+                                    {creatingTicketId === "master" ? (
+                                      <>
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        <span>Creating in JIRA (KAN)...</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <FolderKanban className="w-3.5 h-3.5" />
+                                        <span>Create Master JIRA Ticket</span>
+                                      </>
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Bullet Points of Extracted Obligations or Findings */}
                         {msg.bullets && msg.bullets.length > 0 && (
                           <ul className="space-y-1.5 text-xs text-slate-700">
                             {msg.bullets.map((b, bIdx) => (
@@ -908,6 +1186,119 @@ export default function MonitorCommandCenterPage() {
                               </li>
                             ))}
                           </ul>
+                        )}
+
+                        {/* CONFLICT BREAKDOWN & INDIVIDUAL JIRA TICKET CREATION BUTTONS */}
+                        {/* ONLY VISIBLE IF ERROR SUMMARY IS GENERATED */}
+                        {msg.hasConflict && msg.conflicts && msg.conflicts.length > 0 && (
+                          <div className="space-y-3 pt-1">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              Conflict Breakdown & Remediation Action Items:
+                            </div>
+                            {msg.conflicts.map((conf, cIdx) => {
+                              const ticket = createdTickets[conf.id];
+                              const isCreating = creatingTicketId === conf.id;
+
+                              return (
+                                <div
+                                  key={cIdx}
+                                  className="border border-slate-200 bg-slate-50/60 rounded-xl p-3 space-y-2 hover:border-slate-300 transition-colors"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                          conf.severity === "Critical"
+                                            ? "bg-rose-100 text-rose-800 border border-rose-200"
+                                            : "bg-amber-100 text-amber-800 border border-amber-200"
+                                        }`}>
+                                          {conf.severity}
+                                        </span>
+                                        <span className="text-[10px] font-mono font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                                          {conf.clauseRef}
+                                        </span>
+                                      </div>
+                                      <h5 className="text-xs font-bold text-slate-900 mt-1">
+                                        {conf.title}
+                                      </h5>
+                                    </div>
+                                  </div>
+
+                                  {/* Violation Details */}
+                                  <div className="text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-slate-200/80">
+                                    <span className="font-semibold text-rose-800">Violation in Product Doc: </span>
+                                    <span>{conf.productViolation}</span>
+                                  </div>
+
+                                  {/* Acceptance Criteria Checklist */}
+                                  <div className="space-y-1 bg-white p-2.5 rounded-lg border border-slate-200/80">
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                      Required Acceptance Criteria (for JIRA):
+                                    </div>
+                                    <ul className="space-y-1 text-[11px] text-slate-700">
+                                      {conf.acceptanceCriteria.map((crit, crIdx) => (
+                                        <li key={crIdx} className="flex items-start gap-1.5">
+                                          <span className="text-emerald-600 font-bold text-[10px] mt-0.5">✓</span>
+                                          <span className="leading-snug">{crit}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+
+                                  {/* CREATE JIRA TICKET BUTTON - ONLY VISIBLE BECAUSE ERROR SUMMARY IS GENERATED */}
+                                  <div className="pt-1 flex items-center justify-between gap-2">
+                                    <span className="text-[9px] font-mono text-slate-400">
+                                      Target: Atlassian Cloud [KAN]
+                                    </span>
+                                    {ticket ? (
+                                      <a
+                                        href={ticket.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-3 py-1.5 rounded-lg transition-colors"
+                                      >
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                        <span>Ticket Created: {ticket.key} ↗</span>
+                                      </a>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={isCreating}
+                                        onClick={() => handleCreateJiraTicket(conf, msg.errorSummary, msg.regPolicyTitle, msg.productDocTitle)}
+                                        className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 border border-blue-700 px-3 py-1.5 rounded-lg transition-all shadow-xs disabled:opacity-50"
+                                        title="Create JIRA issue with acceptance criteria in project KAN"
+                                      >
+                                        {isCreating ? (
+                                          <>
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                            <span>Creating Ticket in JIRA...</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Ticket className="w-3.5 h-3.5" />
+                                            <span>Create JIRA Ticket</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* COMPLIANT STATE (ZERO CONFLICTS - NO JIRA BUTTON) */}
+                        {msg.hasConflict === false && msg.productDocTitle && (
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1.5 text-xs text-emerald-900">
+                            <div className="flex items-center gap-2 font-bold text-emerald-800">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                              <span>100% Compliant: Zero Regulatory Conflicts Detected</span>
+                            </div>
+                            <p className="text-[11px] leading-relaxed">
+                              The product document matches all statutory provisions in {msg.regPolicyTitle || "the regulatory policy"}. No compliance defects found, so no JIRA remediation ticket is required.
+                            </p>
+                          </div>
                         )}
 
                         {/* Effective Date Callout */}
@@ -956,7 +1347,7 @@ export default function MonitorCommandCenterPage() {
                 {aiLoading && (
                   <div className="flex items-center gap-2 text-xs text-purple-700 bg-purple-50 p-3 rounded-xl border border-purple-200 animate-pulse">
                     <Loader2 className="w-4 h-4 animate-spin text-purple-600" />
-                    <span>Extracting grounded regulatory obligations...</span>
+                    <span>Analyzing regulatory policy vs product document with AI...</span>
                   </div>
                 )}
 
@@ -967,6 +1358,14 @@ export default function MonitorCommandCenterPage() {
               <div className="p-3 border-t border-slate-200 bg-white shrink-0 space-y-2">
                 {/* Quick Action Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => handleAuditProductDoc()}
+                    className="text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors flex items-center gap-1"
+                  >
+                    <AlertTriangle className="w-3 h-3 text-rose-600" />
+                    <span>Audit Product Doc Conflicts</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1011,7 +1410,7 @@ export default function MonitorCommandCenterPage() {
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="Ask a question about the regulations..."
+                    placeholder="Ask a question or audit product documents..."
                     className="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
                   />
                   <button
