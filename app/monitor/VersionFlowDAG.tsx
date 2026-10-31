@@ -5,7 +5,6 @@ import {
   ReactFlow,
   Background,
   BackgroundVariant,
-  MiniMap,
   BaseEdge,
   getBezierPath,
   EdgeLabelRenderer,
@@ -485,57 +484,12 @@ function FlowCanvasInner({
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
 
-          {/* Shrink View Button */}
-          {onShrink && (
+          {/* Merged Expand/Collapse Button */}
+          {(onExpand || onToggleWideView) && (
             <button
               type="button"
-              onClick={onShrink}
-              disabled={isCurrentlyShrunk}
-              title={
-                isCurrentlyExpanded
-                  ? "Restore standard size"
-                  : isCurrentlyShrunk
-                  ? "Already compact"
-                  : "Shrink Version Flow (Compact)"
-              }
-              className={`p-1.5 rounded-lg transition-colors ${
-                isCurrentlyShrunk
-                  ? "text-slate-300 cursor-not-allowed"
-                  : isCurrentlyExpanded
-                  ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <Shrink className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          {/* Expand View Button */}
-          {onExpand ? (
-            <button
-              type="button"
-              onClick={onExpand}
-              disabled={isCurrentlyExpanded}
-              title={
-                isCurrentlyExpanded
-                  ? "Already expanded"
-                  : isCurrentlyShrunk
-                  ? "Restore standard size"
-                  : "Expand Version Flow"
-              }
-              className={`p-1.5 rounded-lg transition-colors ${
-                isCurrentlyExpanded
-                  ? "bg-blue-100 text-blue-700 font-bold"
-                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <Expand className="w-3.5 h-3.5" />
-            </button>
-          ) : onToggleWideView ? (
-            <button
-              type="button"
-              onClick={onToggleWideView}
-              title={isCurrentlyExpanded ? "Restore standard 3-column view" : "Expand flow chart (Star of the Show)"}
+              onClick={isCurrentlyExpanded ? (onShrink || onToggleWideView) : (onExpand || onToggleWideView)}
+              title={isCurrentlyExpanded ? "Collapse to standard view" : "Expand Version Flow"}
               className={`p-1.5 rounded-lg transition-colors ${
                 isCurrentlyExpanded
                   ? "bg-blue-100 text-blue-700 font-bold"
@@ -544,7 +498,7 @@ function FlowCanvasInner({
             >
               {isCurrentlyExpanded ? <Shrink className="w-3.5 h-3.5" /> : <Expand className="w-3.5 h-3.5" />}
             </button>
-          ) : null}
+          )}
 
           {/* Fullscreen Toggle */}
           <button
@@ -616,19 +570,6 @@ function FlowCanvasInner({
           className="select-none"
         >
           <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#CBD5E1" />
-          <MiniMap
-            pannable
-            zoomable
-            position="bottom-right"
-            maskColor="rgba(248, 250, 252, 0.75)"
-            style={{
-              border: "1px solid #CBD5E1",
-              borderRadius: 8,
-              backgroundColor: "#FFFFFF",
-              width: 110,
-              height: 70,
-            }}
-          />
         </ReactFlow>
       </div>
     </div>

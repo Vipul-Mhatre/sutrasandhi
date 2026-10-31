@@ -28,7 +28,6 @@ import {
   PanelRightClose,
 } from "lucide-react";
 import * as Diff from "diff";
-import { ProvenanceBadge } from "@/src/components/ProvenanceBadge";
 import { AddSourceModal } from "./AddSourceModal";
 import { VersionFlowDAG, VersionNode, VersionEdge } from "./VersionFlowDAG";
 
@@ -436,7 +435,6 @@ export default function MonitorCommandCenterPage() {
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2 mb-0.5">
-            <ProvenanceBadge type="Official RBI" />
             <span className="text-xs font-mono text-[#5C5C66]">Multi-Region Version Evolution Engine</span>
           </div>
           <h1 className="text-2xl font-bold text-[#1B1B1F]">Regulatory Version Flow & Monitor</h1>
@@ -602,32 +600,34 @@ export default function MonitorCommandCenterPage() {
               }`}
             >
               {/* Card Header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white shrink-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                     <Code2 className="w-4 h-4" />
                   </div>
-                  <h3 className="text-xs font-bold text-slate-900">Document Comparison</h3>
+                  <h3 className="text-xs font-bold text-slate-900 truncate">
+                    <span className={isDiffShrunk ? "hidden" : "inline"}>Document </span>Comparison
+                  </h3>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   {/* Segmented Toggle: Side by Side vs Inline */}
-                  <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-medium mr-1">
+                  <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-medium shrink-0">
                     <button
                       type="button"
                       onClick={() => setCompareMode("sideBySide")}
-                      className={`px-2.5 py-1 rounded-md transition-all ${
+                      className={`px-2 py-0.5 rounded-md transition-all whitespace-nowrap shrink-0 ${
                         compareMode === "sideBySide"
                           ? "bg-blue-600 text-white font-semibold shadow-xs"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      Side by Side
+                      {isDiffShrunk ? "Split" : "Side by Side"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setCompareMode("inline")}
-                      className={`px-2.5 py-1 rounded-md transition-all ${
+                      className={`px-2 py-0.5 rounded-md transition-all whitespace-nowrap shrink-0 ${
                         compareMode === "inline"
                           ? "bg-blue-600 text-white font-semibold shadow-xs"
                           : "text-slate-600 hover:text-slate-900"
@@ -637,48 +637,18 @@ export default function MonitorCommandCenterPage() {
                     </button>
                   </div>
 
-                  {/* Shrink Comparison Button */}
+                  {/* Merged Expand/Collapse Button */}
                   <button
                     type="button"
-                    onClick={handleShrinkDiff}
-                    disabled={isDiffShrunk}
-                    title={
-                      isDiffExpanded
-                        ? "Restore standard size"
-                        : isDiffShrunk
-                        ? "Already compact"
-                        : "Shrink Document Comparison (Compact)"
-                    }
-                    className={`p-1.5 rounded-lg transition-colors ${
-                      isDiffShrunk
-                        ? "text-slate-300 cursor-not-allowed"
-                        : isDiffExpanded
-                        ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                    }`}
-                  >
-                    <Shrink className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* Expand Comparison Button */}
-                  <button
-                    type="button"
-                    onClick={handleExpandDiff}
-                    disabled={isDiffExpanded}
-                    title={
-                      isDiffExpanded
-                        ? "Already expanded"
-                        : isDiffShrunk
-                        ? "Restore standard size"
-                        : "Expand Document Comparison"
-                    }
+                    onClick={isDiffExpanded ? handleShrinkDiff : handleExpandDiff}
+                    title={isDiffExpanded ? "Collapse to standard view" : "Expand Document Comparison"}
                     className={`p-1.5 rounded-lg transition-colors ${
                       isDiffExpanded
                         ? "bg-blue-100 text-blue-700 font-bold"
                         : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                    <Expand className="w-3.5 h-3.5" />
+                    {isDiffExpanded ? <Shrink className="w-3.5 h-3.5" /> : <Expand className="w-3.5 h-3.5" />}
                   </button>
 
                   {/* Fullscreen Toggle */}
@@ -696,11 +666,11 @@ export default function MonitorCommandCenterPage() {
                     <button
                       type="button"
                       onClick={() => setIsAssistantOpen(true)}
-                      title="Show AI Assistant"
-                      className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded-lg transition-colors shadow-2xs"
+                      title="Open AI Assistant"
+                      className="ml-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-1 rounded-lg transition-colors shadow-2xs shrink-0"
                     >
                       <Sparkles className="w-3 h-3 text-purple-600" />
-                      <span>Assistant</span>
+                      <span className={isDiffShrunk ? "hidden" : "inline"}>Assistant</span>
                     </button>
                   )}
                 </div>
