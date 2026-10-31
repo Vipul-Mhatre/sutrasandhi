@@ -600,23 +600,15 @@ SutraSandhi AI Compliance Assistant (Direct JIRA Cloud Sync)`;
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {/* Assess Organisational Impact CTA Button */}
-          <Link
-            href="/impact"
-            className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-xs flex items-center gap-1.5 transition-all"
-          >
-            <span>Assess Organisational Impact</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-
-          {/* + Add Source Document Button */}
+          {/* Submit Retailer Policy to Admin Pipeline */}
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
             className="bg-[#2B3A8C] hover:bg-[#1E295F] text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-xs flex items-center gap-1.5 transition-all"
+            title="Submit retailer/bank policy document into the Admin Pipeline DAG"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Add Source Document</span>
+            <span>Submit Retailer Policy</span>
           </button>
 
           {/* Region Quick-Switcher Dropdown */}
@@ -1438,15 +1430,16 @@ SutraSandhi AI Compliance Assistant (Direct JIRA Cloud Sync)`;
           </div>
 
       {/* =========================================================================
-          SECTION 4: "+ ADD SOURCE DOCUMENT" MODAL
+          SECTION 4: SUBMIT RETAILER POLICY MODAL (FLOWS TO ADMIN PIPELINE DAG)
       ========================================================================= */}
       <AddSourceModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         activeRegion={activeRegion}
         existingDocuments={nodes.map((n) => ({ id: n.id, title: n.label, ref: n.ref }))}
-        onSuccess={(newDoc) => {
-          fetchRegionSources(activeRegion, newDoc.docId, newDoc.parentDocId);
+        onSuccess={(_newDoc) => {
+          // Retailer documents flow to the Admin Pipeline DAG (/admin/pipeline),
+          // maintaining the purity of the public regulatory version tree.
         }}
       />
     </div>

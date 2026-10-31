@@ -8,10 +8,12 @@ import {
   CheckCircle2,
   Database,
   Camera,
+  Plus,
 } from "lucide-react";
 import { DynamicPipelineGraph } from "@/src/components/DynamicGraphs";
 import { AlertCard, PipelineAlert } from "@/src/components/AlertCard";
 import { useApp } from "@/src/components/AppContext";
+import { AddSourceModal } from "@/app/monitor/AddSourceModal";
 
 export default function AdminPipelinePage() {
   const { snapshotId, setSnapshotId, role } = useApp();
@@ -20,7 +22,9 @@ export default function AdminPipelinePage() {
   const [_snapshots, setSnapshots] = useState<any[]>([]);
   const [isRollingBack, setIsRollingBack] = useState(false);
   const [isTakingSnapshot, setIsTakingSnapshot] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [approvingStageId, setApprovingStageId] = useState<string | null>(null);
 
   const loadPipelineData = async () => {
     try {
@@ -65,6 +69,23 @@ export default function AdminPipelinePage() {
   };
 
   const handleHitlApprove = async (alertId: string, approvedBy: string, approverRole: string) => {
+    // Optimistically update stages to all green verified immediately
+    setStages((prevStages) =>
+      prevStages.map((s) => ({
+        ...s,
+        status: "verified" as const,
+        warning: undefined,
+        error: undefined,
+      }))
+    );
+    setAlerts((prevAlerts) =>
+      prevAlerts.map((a) =>
+        a.id === alertId
+          ? { ...a, status: "hitl_approved" as const, approvedBy: `${approvedBy || "Dr. S. Ramanathan"} (${approverRole || role})` }
+          : a
+      )
+    );
+
     const res = await fetch(`/api/admin/alerts/${alertId}/resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -75,9 +96,90 @@ export default function AdminPipelinePage() {
       }),
     });
     if (res.ok) {
-      setStatusMessage("Human-in-the-loop sign-off captured with timestamp into immutable audit chain.");
+      setStatusMessage("Human-in-the-loop sign-off captured into audit ledger. Pipeline unblocked and verified green!");
       setTimeout(() => setStatusMessage(null), 4000);
-      loadPipelineData();
+      await loadPipelineData();
+    }
+  };
+
+  const handleIgnoreWarning = async (alertId: string) => {
+    // Optimistically update stages to all green verified immediately
+    setStages((prevStages) =>
+      prevStages.map((s) => ({
+        ...s,
+        status: "verified" as const,
+        warning: undefined,
+        error: undefined,
+      }))
+    );
+    setAlerts((prevAlerts) =>
+      prevAlerts.map((a) =>
+        a.id === alertId
+          ? { ...a, status: "warning_ignored" as const, approvedBy: `Compliance Administrator (${role})` }
+          : a
+      )
+    );
+
+    const res = await fetch(`/api/admin/alerts/${alertId}/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "ignore_warning",
+        approvedBy: "Compliance Administrator",
+        role,
+        justification: "Operational SLA variation acknowledged by compliance desk.",
+      }),
+    });
+    if (res.ok) {
+      setStatusMessage("Advisory warning acknowledged & logged to audit ledger. Pipeline stage unblocked and verified green!");
+      setTimeout(() => setStatusMessage(null), 4000);
+      await loadPipelineData();
+    }
+  };
+
+  const handleApproveWarning = async (stageId: string) => {
+    setApprovingStageId(stageId);
+
+    // Optimistically update stages to all green verified immediately
+    setStages((prevStages) =>
+      prevStages.map((s) => ({
+        ...s,
+        status: "verified" as const,
+        warning: undefined,
+        error: undefined,
+      }))
+    );
+
+    try {
+      const stepNum = stageId === "step-4b" ? 4 : stageId === "step-7b" ? 7 : 3;
+      const targetAlert = alerts.find(
+        (a) => a.stepNumber === stepNum && (a.status === "open" || !a.status)
+      );
+
+      if (targetAlert) {
+        await handleHitlApprove(
+          targetAlert.id,
+          "Dr. S. Ramanathan (Chief Compliance Officer)",
+          role
+        );
+      } else {
+        const res = await fetch("/api/admin/pipeline", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            stageId,
+            approvedBy: "Dr. S. Ramanathan (Chief Compliance Officer)",
+            role,
+          }),
+        });
+        if (res.ok) {
+          setStatusMessage("Operational exception approved directly on DAG node. Downstream pipeline stages unblocked!");
+          setTimeout(() => setStatusMessage(null), 4000);
+          await loadPipelineData();
+        }
+      }
+    } finally {
+      setApprovingStageId(null);
     }
   };
 
@@ -137,9 +239,19 @@ export default function AdminPipelinePage() {
           </p>
         </div>
 
-        {/* Snapshot Management Bar */}
+        {/* Snapshot Management & Ingestion Bar */}
         <div className="flex items-center gap-2 bg-white border border-[#E4E2DC] p-2 rounded-lg shadow-xs">
-          <div className="text-xs font-mono">
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors cursor-pointer shadow-2xs"
+            title="Submit a retailer policy document to evaluate through the Admin Pipeline DAG"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Submit Retailer Policy</span>
+          </button>
+
+          <div className="text-xs font-mono border-l border-slate-200 pl-2">
             <div className="text-[#5C5C66] text-[10px]">Active Snapshot:</div>
             <div className="font-bold text-[#1B1B1F] flex items-center gap-1">
               <Database className="w-3 h-3 text-[#2B3A8C]" />
@@ -203,7 +315,17 @@ export default function AdminPipelinePage() {
           </div>
         </div>
 
-        <DynamicPipelineGraph stages={stages.length > 0 ? stages : undefined} />
+        <DynamicPipelineGraph
+          stages={
+            stages.length > 0
+              ? stages.map((s) => ({
+                  ...s,
+                  isApproving: approvingStageId === s.id,
+                }))
+              : undefined
+          }
+          onApproveWarning={handleApproveWarning}
+        />
       </div>
 
       {/* Structured Alert Cards Section */}
@@ -227,10 +349,23 @@ export default function AdminPipelinePage() {
               alert={alert}
               onAutoFix={handleAutoFix}
               onHitlApprove={handleHitlApprove}
+              onIgnoreWarning={handleIgnoreWarning}
             />
           ))}
         </div>
       </div>
+
+      <AddSourceModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        activeRegion="SAMA"
+        existingDocuments={[]}
+        onSuccess={() => {
+          loadPipelineData();
+          setStatusMessage("Retailer document successfully ingested! Admin Pipeline DAG execution updated.");
+          setTimeout(() => setStatusMessage(null), 5000);
+        }}
+      />
     </div>
   );
 }

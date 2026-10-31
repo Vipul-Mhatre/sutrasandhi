@@ -7,6 +7,10 @@ export async function POST(request: Request) {
 
     const {
       regulator = "Custom",
+      authority,
+      jurisdiction,
+      region,
+      documentType = "Circular",
       pillarKey = "AI_IN_CREDIT_DECISIONING",
       pillarTitle,
       title,
@@ -60,6 +64,10 @@ export async function POST(request: Request) {
 
     const payload: IngestSourcePayload = {
       regulator,
+      authority,
+      jurisdiction,
+      region,
+      documentType,
       pillarKey,
       pillarTitle,
       title,
