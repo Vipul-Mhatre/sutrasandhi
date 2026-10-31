@@ -21,8 +21,14 @@ import {
   ExternalLink,
   SlidersHorizontal,
   Lightbulb,
+  Expand,
+  Shrink,
+  Minimize2,
+  Maximize2,
+  PanelRightClose,
 } from "lucide-react";
 import * as Diff from "diff";
+import { ProvenanceBadge } from "@/src/components/ProvenanceBadge";
 import { AddSourceModal } from "./AddSourceModal";
 import { VersionFlowDAG, VersionNode, VersionEdge } from "./VersionFlowDAG";
 
@@ -60,7 +66,56 @@ export default function MonitorCommandCenterPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string>("");
   const [activePillarTitle, setActivePillarTitle] = useState<string>("");
   const [keyChangeText, setKeyChangeText] = useState<string>("");
+
+  // Workspace Layout & Panel Sizing State (Expand / Shrink / Fullscreen / Hide Assistant)
+  const [layoutMode, setLayoutMode] = useState<"default" | "flow-expanded" | "diff-expanded">("default");
+  const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
   const [isGraphFullscreen, setIsGraphFullscreen] = useState<boolean>(false);
+  const [isDiffFullscreen, setIsDiffFullscreen] = useState<boolean>(false);
+
+  const isFlowExpanded = layoutMode === "flow-expanded";
+  const isFlowShrunk = layoutMode === "diff-expanded";
+  const isDiffExpanded = layoutMode === "diff-expanded";
+  const isDiffShrunk = layoutMode === "flow-expanded";
+
+  const handleExpandFlow = () => {
+    if (layoutMode === "flow-expanded") return;
+    if (layoutMode === "diff-expanded") {
+      setLayoutMode("default");
+    } else {
+      setLayoutMode("flow-expanded");
+    }
+  };
+
+  const handleShrinkFlow = () => {
+    if (layoutMode === "diff-expanded") return;
+    if (layoutMode === "flow-expanded") {
+      setLayoutMode("default");
+    } else {
+      setLayoutMode("diff-expanded");
+    }
+  };
+
+  const handleExpandDiff = () => {
+    if (layoutMode === "diff-expanded") return;
+    if (layoutMode === "flow-expanded") {
+      setLayoutMode("default");
+    } else {
+      setLayoutMode("diff-expanded");
+    }
+  };
+
+  const handleShrinkDiff = () => {
+    if (layoutMode === "flow-expanded") return;
+    if (layoutMode === "diff-expanded") {
+      setLayoutMode("default");
+    } else {
+      setLayoutMode("flow-expanded");
+    }
+  };
+
+  // Backwards compatibility alias
+  const isWideView = isFlowExpanded;
 
   // Comparison State
   const [compareMode, setCompareMode] = useState<"sideBySide" | "inline">("sideBySide");
@@ -219,7 +274,14 @@ export default function MonitorCommandCenterPage() {
     };
   }, [docAId, docBId, activeRegion]);
 
-  // Trigger initial AI conversation query when document pair changes
+  // Scroll to bottom of chat on new messages or loading updates
+  const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, aiLoading]);
+
+  // Trigger reactive AI conversation query when document pair or region changes
   useEffect(() => {
     if (!docAId || !docBId) return;
 
@@ -227,15 +289,15 @@ export default function MonitorCommandCenterPage() {
     const loadAiAssistantInitial = async () => {
       setAiLoading(true);
       try {
+        const docANode = nodes.find((n) => n.id === docAId);
         const docBNode = nodes.find((n) => n.id === docBId);
+        const docBLabel = docBNode?.ref || docBNode?.label || docBId;
+        const docALabel = docANode?.ref || docANode?.label || docAId;
+
         const query =
-          activeRegion === "SAMA"
-            ? "What are the new requirements for AI in credit decisioning?"
-            : activeRegion === "CBUAE"
-            ? "What are the new retail lending standards for Open Finance?"
-            : activeRegion === "Bank of Ghana"
-            ? "What are the new caps and algorithmic governance rules for digital nano-lending?"
-            : `What are the key obligations and changes in ${docBNode?.ref || docBId}?`;
+          docAId === docBId
+            ? `What are the core obligations and supervisory requirements in ${docBLabel}?`
+            : `What are the key obligations and differences between ${docALabel} and ${docBLabel}?`;
 
         const res = await fetch("/api/assistant/chat", {
           method: "POST",
@@ -369,236 +431,176 @@ export default function MonitorCommandCenterPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 font-sans text-slate-900 select-none">
-      {/* =========================================================================
-          SECTION 2A: LEFT SIDEBAR (w-56, Deep Navy #111633, text #F8FAFC)
-      ========================================================================= */}
-      <aside className="w-56 bg-[#111633] text-[#F8FAFC] flex flex-col shrink-0 border-r border-[#1B224B] z-20">
-        {/* Brand Header */}
-        <div className="p-4 border-b border-[#1B224B]/80 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold shadow-md shrink-0">
-            <Shield className="w-4 h-4" />
+    <div className="space-y-4">
+      {/* Title & Controls Header */}
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <ProvenanceBadge type="Official RBI" />
+            <span className="text-xs font-mono text-[#5C5C66]">Multi-Region Version Evolution Engine</span>
           </div>
-          <div className="min-w-0">
-            <h1 className="font-bold text-xs tracking-tight text-[#F8FAFC] leading-snug">
-              Regulatory Change
-            </h1>
-            <div className="text-[10px] text-blue-300 font-medium">Impact Agent</div>
-          </div>
+          <h1 className="text-2xl font-bold text-[#1B1B1F]">Regulatory Version Flow & Monitor</h1>
+          <p className="text-sm text-[#5C5C66] mt-1 font-serif">
+            Trace regulatory version evolution, compare clause-by-clause amendments, and query grounded AI obligations.
+          </p>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 px-3 py-4 space-y-1.5">
-          <Link
-            href="/monitor"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#252D5C] text-white shadow-xs"
+        {/* Right Controls */}
+        <div className="flex items-center gap-2.5">
+          {/* + Add Source Document Button */}
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className="bg-[#2B3A8C] hover:bg-[#1E295F] text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-xs flex items-center gap-1.5 transition-all"
           >
-            <div className="w-2 h-2 rounded-full bg-blue-400" />
-            <span>Monitor & Explore</span>
-          </Link>
+            <Plus className="w-4 h-4" />
+            <span>+ Add Source Document</span>
+          </button>
 
-          <Link
-            href="/library"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-[#1B224B] transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-            <span>Regulatory Library</span>
-          </Link>
-
-          <Link
-            href="/impact"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-[#1B224B] transition-colors"
-          >
-            <Share2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>Insights</span>
-          </Link>
-
-          <Link
-            href="/admin/pipeline"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-[#1B224B] transition-colors"
-          >
-            <Settings className="w-3.5 h-3.5 text-slate-400" />
-            <span>Settings</span>
-          </Link>
-        </nav>
-
-        {/* Bottom Sync Status Footer */}
-        <div className="p-3.5 border-t border-[#1B224B] bg-[#0C1026] text-xs">
-          <div className="flex items-center justify-between mb-1">
-            <span className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Last Updated</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => fetchRegionSources(activeRegion)}
-              title="Re-fetch active documents from Supabase"
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-[#1B224B] transition-colors"
+          {/* Region Quick-Switcher Dropdown */}
+          <div className="relative">
+            <select
+              value={activeRegion}
+              onChange={(e) => setActiveRegion(e.target.value)}
+              className="bg-white hover:bg-[#FAF9F6] border border-[#E4E2DC] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#1B1B1F] cursor-pointer focus:outline-hidden"
             >
-              <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-400" : ""}`} />
-            </button>
+              {regionsList.map((r) => (
+                <option key={r.id} value={r.id}>
+                  🌐 {r.name} ({r.country})
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="font-mono text-[10px] text-slate-300 truncate tracking-tight">
-            {lastSyncTime}
-          </div>
+
+          {/* Sync status indicator */}
+          <button
+            type="button"
+            onClick={() => fetchRegionSources(activeRegion)}
+            title={`Last sync: ${lastSyncTime}. Click to re-fetch.`}
+            className="p-1.5 rounded-lg border border-[#E4E2DC] bg-white text-[#5C5C66] hover:text-[#1B1B1F] hover:bg-[#FAF9F6] transition-colors"
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-[#2B3A8C]" : ""}`} />
+          </button>
         </div>
-      </aside>
+      </div>
 
-      {/* =========================================================================
-          MAIN CONTAINER (TOP HEADER + 4-REGION BAR + 3-COLUMN WORKSPACE)
-      ========================================================================= */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50">
-        {/* =====================================================================
-            SECTION 2B: TOP HEADER & 4-REGION CAROUSEL BAR
-        ===================================================================== */}
-        <header className="bg-white border-b border-slate-200 px-6 py-2.5 shrink-0 shadow-2xs">
-          {/* Header Row */}
-          <div className="flex items-center justify-between gap-4 pb-2.5 border-b border-slate-100">
-            {/* Left Title & Breadcrumbs */}
-            <div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 mb-0.5">
-                <Link href="/" className="hover:text-blue-600 transition-colors flex items-center gap-1 font-medium">
-                  ← Back to Dashboard
-                </Link>
-                <span>/</span>
-                <span className="font-semibold text-slate-700">Monitor & Explore</span>
-              </div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight leading-tight">
-                Regulatory Change Impact Agent
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Understand, compare and assess the impact of regulatory changes across regions.
-              </p>
-            </div>
+      {/* 4-Region Selector Bar */}
+      <div className="bg-white border border-[#E4E2DC] rounded-xl p-2.5 flex items-center gap-2 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => scrollRegionCarousel("left")}
+          className="p-1 rounded-md text-[#5C5C66] hover:text-[#1B1B1F] hover:bg-[#F1EFEA] transition-colors shrink-0"
+          title="Previous regions"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
 
-            {/* Right Controls */}
-            <div className="flex items-center gap-3">
-              {/* + Add Source Document Button */}
+        <div
+          ref={regionScrollContainerRef}
+          className="flex-1 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth py-0.5"
+        >
+          {regionsList.map((r) => {
+            const isActive = activeRegion === r.id;
+            return (
               <button
+                key={r.id}
                 type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-1.5 rounded-xl text-xs shadow-xs flex items-center gap-1.5 transition-all"
+                onClick={() => setActiveRegion(r.id)}
+                className={`flex items-center gap-3 text-left transition-all shrink-0 ${
+                  isActive
+                    ? "border-2 border-[#2B3A8C] bg-[#EEF2FF] shadow-xs rounded-xl px-4 py-2"
+                    : "border border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#CDC9C0] rounded-xl px-4 py-2 hover:bg-white"
+                }`}
               >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Source Document</span>
+                <span className="text-xl shrink-0">{r.badge}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-bold ${isActive ? "text-[#2B3A8C]" : "text-[#1B1B1F]"}`}>
+                      {r.name}
+                    </span>
+                    <span className="text-[10px] text-[#5C5C66]">({r.country})</span>
+                  </div>
+                  <div className="text-[10px] text-[#5C5C66] font-mono">
+                    {r.docCount} regulatory instruments
+                  </div>
+                </div>
               </button>
+            );
+          })}
+        </div>
 
-              {/* Region Quick-Switcher Dropdown */}
-              <div className="relative">
-                <select
-                  value={activeRegion}
-                  onChange={(e) => setActiveRegion(e.target.value)}
-                  className="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 cursor-pointer focus:outline-hidden"
-                >
-                  {regionsList.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      🌐 {r.name} ({r.country})
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <button
+          type="button"
+          onClick={() => scrollRegionCarousel("right")}
+          className="p-1 rounded-md text-[#5C5C66] hover:text-[#1B1B1F] hover:bg-[#F1EFEA] transition-colors shrink-0"
+          title="Next regions"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
 
-              {/* Notification Bell */}
-              <button
-                type="button"
-                className="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
-                title="Notifications"
-              >
-                <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
-              </button>
-
-              {/* User Avatar */}
-              <div
-                className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center font-bold text-xs shadow-xs"
-                title="Super Principal (SP)"
-              >
-                SP
-              </div>
-            </div>
-          </div>
-
-          {/* 4-Region Selector Bar (Horizontal Flex with < and > arrows) */}
-          <div className="flex items-center gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => scrollRegionCarousel("left")}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
-              title="Previous regions"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <div
-              ref={regionScrollContainerRef}
-              className="flex-1 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth py-0.5"
-            >
-              {regionsList.map((r) => {
-                const isActive = activeRegion === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setActiveRegion(r.id)}
-                    className={`flex items-center gap-3 text-left transition-all shrink-0 ${
-                      isActive
-                        ? "border-2 border-blue-500 bg-blue-50/40 shadow-xs rounded-xl px-4 py-2"
-                        : "border border-slate-200 bg-white hover:border-slate-300 rounded-xl px-4 py-2 hover:bg-slate-50"
-                    }`}
-                  >
-                    <span className="text-xl shrink-0">{r.badge}</span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold ${isActive ? "text-blue-700" : "text-slate-900"}`}>
-                          {r.name}
-                        </span>
-                        <span className="text-[10px] text-slate-500">({r.country})</span>
-                      </div>
-                      <div className="text-[10px] text-slate-400 font-mono">
-                        {r.docCount} regulatory instruments
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => scrollRegionCarousel("right")}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
-              title="Next regions"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </header>
-
-        {/* =====================================================================
-            SECTION 3: THREE-COLUMN WORKSPACE GRID
-            (grid-cols-12 gap-4 h-[calc(100vh-210px)] p-4)
-        ===================================================================== */}
-        <main className="flex-1 p-4 overflow-hidden">
-          <div className="grid grid-cols-12 gap-4 h-[calc(100vh-210px)]">
+      {/* 3-Column Workspace Grid */}
+      <div className="grid grid-cols-12 gap-4 h-[calc(100vh-270px)] min-h-[640px]">
             {/* ===============================================================
-                COLUMN 1: REGULATORY VERSION FLOW (col-span-4)
+                COLUMN 1: REGULATORY VERSION FLOW (STAR OF THE SHOW)
             =============================================================== */}
-            <div className={`col-span-4 h-full ${isGraphFullscreen ? "fixed inset-4 z-50 col-span-12" : ""}`}>
+            <div
+              className={`h-full transition-all duration-300 ease-in-out ${
+                isGraphFullscreen
+                  ? "fixed inset-4 z-50 col-span-12 shadow-2xl"
+                  : isDiffFullscreen
+                  ? "hidden"
+                  : isAssistantOpen
+                  ? isFlowExpanded
+                    ? "col-span-6"
+                    : isDiffExpanded
+                    ? "col-span-3"
+                    : "col-span-4"
+                  : isFlowExpanded
+                  ? "col-span-8"
+                  : isDiffExpanded
+                  ? "col-span-4"
+                  : "col-span-5"
+              }`}
+            >
               <VersionFlowDAG
                 nodes={nodes}
                 edges={edges}
                 selectedNodeId={selectedNodeId}
+                predecessorNodeId={docAId}
                 onSelectNode={handleSelectDAGNode}
                 pillarTitle={activePillarTitle}
                 isFullscreen={isGraphFullscreen}
                 onToggleFullscreen={() => setIsGraphFullscreen(!isGraphFullscreen)}
+                isExpanded={isFlowExpanded}
+                isShrunk={isFlowShrunk}
+                onExpand={handleExpandFlow}
+                onShrink={handleShrinkFlow}
               />
             </div>
 
             {/* ===============================================================
-                COLUMN 2: DOCUMENT COMPARISON (col-span-4)
+                COLUMN 2: DOCUMENT COMPARISON
             =============================================================== */}
-            <div className="col-span-4 h-full flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div
+              className={`h-full flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all duration-300 ease-in-out ${
+                isDiffFullscreen
+                  ? "fixed inset-4 z-50 col-span-12 shadow-2xl"
+                  : isGraphFullscreen
+                  ? "hidden"
+                  : isAssistantOpen
+                  ? isDiffExpanded
+                    ? "col-span-6"
+                    : isFlowExpanded
+                    ? "col-span-3"
+                    : "col-span-5"
+                  : isDiffExpanded
+                  ? "col-span-8"
+                  : isFlowExpanded
+                  ? "col-span-4"
+                  : "col-span-7"
+              }`}
+            >
               {/* Card Header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white shrink-0">
                 <div className="flex items-center gap-2">
@@ -608,30 +610,99 @@ export default function MonitorCommandCenterPage() {
                   <h3 className="text-xs font-bold text-slate-900">Document Comparison</h3>
                 </div>
 
-                {/* Segmented Toggle: Side by Side vs Inline */}
-                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-medium">
+                <div className="flex items-center gap-1.5">
+                  {/* Segmented Toggle: Side by Side vs Inline */}
+                  <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-medium mr-1">
+                    <button
+                      type="button"
+                      onClick={() => setCompareMode("sideBySide")}
+                      className={`px-2.5 py-1 rounded-md transition-all ${
+                        compareMode === "sideBySide"
+                          ? "bg-blue-600 text-white font-semibold shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Side by Side
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCompareMode("inline")}
+                      className={`px-2.5 py-1 rounded-md transition-all ${
+                        compareMode === "inline"
+                          ? "bg-blue-600 text-white font-semibold shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Inline
+                    </button>
+                  </div>
+
+                  {/* Shrink Comparison Button */}
                   <button
                     type="button"
-                    onClick={() => setCompareMode("sideBySide")}
-                    className={`px-2.5 py-1 rounded-md transition-all ${
-                      compareMode === "sideBySide"
-                        ? "bg-blue-600 text-white font-semibold shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
+                    onClick={handleShrinkDiff}
+                    disabled={isDiffShrunk}
+                    title={
+                      isDiffExpanded
+                        ? "Restore standard size"
+                        : isDiffShrunk
+                        ? "Already compact"
+                        : "Shrink Document Comparison (Compact)"
+                    }
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      isDiffShrunk
+                        ? "text-slate-300 cursor-not-allowed"
+                        : isDiffExpanded
+                        ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                    Side by Side
+                    <Shrink className="w-3.5 h-3.5" />
                   </button>
+
+                  {/* Expand Comparison Button */}
                   <button
                     type="button"
-                    onClick={() => setCompareMode("inline")}
-                    className={`px-2.5 py-1 rounded-md transition-all ${
-                      compareMode === "inline"
-                        ? "bg-blue-600 text-white font-semibold shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
+                    onClick={handleExpandDiff}
+                    disabled={isDiffExpanded}
+                    title={
+                      isDiffExpanded
+                        ? "Already expanded"
+                        : isDiffShrunk
+                        ? "Restore standard size"
+                        : "Expand Document Comparison"
+                    }
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      isDiffExpanded
+                        ? "bg-blue-100 text-blue-700 font-bold"
+                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                    Inline
+                    <Expand className="w-3.5 h-3.5" />
                   </button>
+
+                  {/* Fullscreen Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setIsDiffFullscreen((prev) => !prev)}
+                    title={isDiffFullscreen ? "Exit Fullscreen" : "Fullscreen Document Comparison"}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                  >
+                    {isDiffFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  </button>
+
+                  {/* Show AI Assistant button if currently hidden */}
+                  {!isAssistantOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAssistantOpen(true)}
+                      title="Show AI Assistant"
+                      className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded-lg transition-colors shadow-2xs"
+                    >
+                      <Sparkles className="w-3 h-3 text-purple-600" />
+                      <span>Assistant</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -813,24 +884,41 @@ export default function MonitorCommandCenterPage() {
             </div>
 
             {/* ===============================================================
-                COLUMN 3: AI ASSISTANT (col-span-4)
+                COLUMN 3: AI ASSISTANT
             =============================================================== */}
-            <div className="col-span-4 h-full flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div
+              className={`h-full flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all duration-300 ease-in-out ${
+                isGraphFullscreen || isDiffFullscreen || !isAssistantOpen ? "hidden" : "col-span-3"
+              }`}
+            >
               {/* Card Header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white shrink-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                     <Sparkles className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900">AI Assistant</h3>
-                    <p className="text-[10px] text-slate-500">Grounded regulatory extraction</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-xs font-bold text-slate-900">AI Assistant</h3>
+                      <span className="text-[9px] font-mono font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.2 rounded-md truncate max-w-[120px]">
+                        {nodes.find((n) => n.id === docBId)?.versionLabel || "v_target"}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 truncate">
+                      {docBId ? `${nodes.find((n) => n.id === docBId)?.ref || docBId}` : "Grounded regulatory intelligence"}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Online (Ollama Local)</span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsAssistantOpen(false)}
+                    title="Hide AI Assistant (can be reopened anytime)"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                  >
+                    <PanelRightClose className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
 
@@ -916,6 +1004,8 @@ export default function MonitorCommandCenterPage() {
                     <span>Extracting grounded regulatory obligations...</span>
                   </div>
                 )}
+
+                <div ref={chatBottomRef} />
               </div>
 
               {/* Quick Action Pills & Chat Input Bar */}
@@ -924,21 +1014,30 @@ export default function MonitorCommandCenterPage() {
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                   <button
                     type="button"
-                    onClick={() => handleSendChat("Summarise key changes between selected circular versions")}
+                    onClick={() => {
+                      const target = nodes.find((n) => n.id === docBId)?.ref || docBId;
+                      handleSendChat(`Summarise key changes in ${target}`);
+                    }}
                     className="text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors"
                   >
                     Summarise changes
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSendChat("What is the immediate operational and capital impact on banks?")}
+                    onClick={() => {
+                      const target = nodes.find((n) => n.id === docBId)?.ref || docBId;
+                      handleSendChat(`What is the immediate operational and capital impact of ${target} on banks?`);
+                    }}
                     className="text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors"
                   >
                     Impact on banks
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSendChat("Highlight compliance deadlines and transition schedule")}
+                    onClick={() => {
+                      const target = nodes.find((n) => n.id === docBId)?.ref || docBId;
+                      handleSendChat(`Highlight compliance deadlines and transition schedule for ${target}`);
+                    }}
                     className="text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg px-2.5 py-1 whitespace-nowrap transition-colors"
                   >
                     Deadlines & schedule
@@ -972,8 +1071,6 @@ export default function MonitorCommandCenterPage() {
               </div>
             </div>
           </div>
-        </main>
-      </div>
 
       {/* =========================================================================
           SECTION 4: "+ ADD SOURCE DOCUMENT" MODAL

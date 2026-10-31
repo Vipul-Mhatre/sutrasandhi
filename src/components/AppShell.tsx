@@ -54,11 +54,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { role, setRole, snapshotId, institutionName } = useApp();
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
 
-  // If on the unified Command Center page, let it render its custom full-screen chrome
-  if (pathname === "/monitor") {
-    return <>{children}</>;
-  }
-
   return (
     <div className="flex h-screen bg-[#F7F6F3] text-[#1B1B1F] overflow-hidden">
       {/* Sidebar Navigation */}
@@ -206,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Content Area */}
         <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-7xl mx-auto">{children}</div>
+          <div className={pathname === "/monitor" ? "w-full" : "max-w-7xl mx-auto"}>{children}</div>
         </main>
       </div>
     </div>
