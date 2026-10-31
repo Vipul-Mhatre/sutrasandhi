@@ -445,6 +445,15 @@ export default function MonitorCommandCenterPage() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
+          {/* Assess Organisational Impact CTA Button */}
+          <Link
+            href="/impact"
+            className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow-xs flex items-center gap-1.5 transition-all"
+          >
+            <span>Assess Organisational Impact</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+
           {/* + Add Source Document Button */}
           <button
             type="button"

@@ -4,14 +4,18 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  FileCheck2,
+  // Compass,
+  // BookOpen,
+  // GitFork,
+  // GitCompare,
+  // FileCheck2,
   Building2,
   Share2,
-  FileSpreadsheet,
+  // FileSpreadsheet,
   Workflow,
   History,
-  Gauge,
-  HelpCircle,
+  // Gauge,
+  // HelpCircle,
   Database,
   ChevronDown,
   User,
@@ -23,14 +27,18 @@ import { AsOfControl } from "./AsOfControl";
 
 const NAV_ITEMS = [
   { href: "/monitor", label: "Monitor & Explore", icon: ShieldCheck, description: "Unified Command Center: DAG Version Flow, Split Diff & AI Assistant" },
-  { href: "/ledger", label: "Ledger", icon: FileCheck2, description: "Normative obligation registry" },
-  { href: "/organization", label: "Organization", icon: Building2, description: "Demo Bank products & policy graphs" },
-  { href: "/impact", label: "Impact", icon: Share2, description: "Tri-layer ripple (Policy, Process, System)" },
-  { href: "/assessments/ecl-2026-irac", label: "Assessments", icon: FileSpreadsheet, description: "Severity & loan book exposure" },
+  { href: "/impact", label: "Impact Assessment", icon: Share2, description: "Level 2: Internal repository, 4-state gap analysis & compliance matrix" },
+  // { href: "/", label: "Radar", icon: Compass, description: "Change event horizon & countdowns" },
+  // { href: "/library", label: "Library", icon: BookOpen, description: "RBI corpus hierarchy (P1 -> cp1 -> cp2)" },
+  // { href: "/lineage", label: "Lineage", icon: GitFork, description: "Multi-hop circular graph & as-of status" },
+  // { href: "/compare", label: "Compare", icon: GitCompare, description: "v1 vs v2 split diff & amendments" },
+  // { href: "/ledger", label: "Ledger", icon: FileCheck2, description: "Normative obligation registry" },
+  // { href: "/organization", label: "Organization", icon: Building2, description: "Demo Bank products & policy graphs" },
+  // { href: "/assessments/ecl-2026-irac", label: "Assessments", icon: FileSpreadsheet, description: "Severity & loan book exposure" },
   { href: "/admin/pipeline", label: "Admin Pipeline", icon: Workflow, description: "8-step DAG, alerts & rollback" },
   { href: "/audit", label: "Audit", icon: History, description: "SHA-256 tamper-evident decision trace" },
-  { href: "/evaluation", label: "Evaluation", icon: Gauge, description: "Pipeline accuracy & adversarial benchmarks" },
-  { href: "/about", label: "About", icon: HelpCircle, description: "Architecture, trust model & hackathon brief" },
+  // { href: "/evaluation", label: "Evaluation", icon: Gauge, description: "Pipeline accuracy & adversarial benchmarks" },
+  // { href: "/about", label: "About", icon: HelpCircle, description: "Architecture, trust model & hackathon brief" },
 ];
 
 const ROLES: UserRole[] = [
