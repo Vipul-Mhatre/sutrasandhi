@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   ReactFlow,
-  Controls,
   Background,
   BackgroundVariant,
   MiniMap,
@@ -14,12 +13,16 @@ import {
   useReactFlow,
   ReactFlowProvider,
   Position,
+  applyNodeChanges,
+  applyEdgeChanges,
   type Node,
   type Edge,
   type EdgeProps,
   type NodeMouseHandler,
   type NodeTypes,
   type EdgeTypes,
+  type OnNodesChange,
+  type OnEdgesChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import dagre from "@dagrejs/dagre";
@@ -32,6 +35,7 @@ import {
   Layers,
   ZoomIn,
   ZoomOut,
+  Scan,
   Expand,
   Shrink,
 } from "lucide-react";
@@ -149,14 +153,15 @@ function RelationEdge({
 
 const nodeTypes: NodeTypes = {
   regulatoryDocNode: RegulatoryDocNode as any,
+  regulatoryDoc: RegulatoryDocNode as any,
 };
 
 const edgeTypes: EdgeTypes = {
   relationEdge: RelationEdge as any,
 };
 
-const NODE_WIDTH = 240;
-const NODE_HEIGHT = 120;
+const NODE_WIDTH = 210;
+const NODE_HEIGHT = 100;
 
 /**
  * Computes Top-to-Bottom (TB) hierarchical positions using @dagrejs/dagre
@@ -172,11 +177,11 @@ function getDagreLayout(
   const g = new dagre.graphlib.Graph();
   g.setGraph({
     rankdir: "TB", // Top-to-Bottom timeline flow
-    nodesep: 40,
-    ranksep: 70,
-    edgeSep: 30,
-    marginx: 32,
-    marginy: 32,
+    nodesep: 32,
+    ranksep: 48,
+    edgeSep: 24,
+    marginx: 24,
+    marginy: 24,
     ranker: "network-simplex",
   });
   g.setDefaultEdgeLabel(() => ({ weight: 2 }));
@@ -201,6 +206,8 @@ function getDagreLayout(
     return {
       id: node.id,
       type: "regulatoryDocNode",
+      draggable: true,
+      selectable: true,
       position: {
         x: (nodeWithPos?.x ?? 0) - NODE_WIDTH / 2,
         y: (nodeWithPos?.y ?? 0) - NODE_HEIGHT / 2,
@@ -279,21 +286,117 @@ function FlowCanvasInner({
   isWideView,
   onToggleWideView,
 }: VersionFlowDAGProps) {
-  const { fitView, zoomTo, zoomIn, zoomOut } = useReactFlow();
-  const [zoomLevel, setZoomLevel] = useState<number>(100);
+  const { fitView, zoomIn, zoomOut } = useReactFlow();
 
   const isCurrentlyExpanded = isExpanded ?? isWideView ?? false;
   const isCurrentlyShrunk = isShrunk ?? false;
 
-  // Compute Dagre TB layout
-  const { flowNodes, flowEdges } = useMemo(() => {
-    return getDagreLayout(rawNodes, rawEdges, selectedNodeId, predecessorNodeId);
-  }, [rawNodes, rawEdges, selectedNodeId, predecessorNodeId]);
+  // State for draggable nodes & dynamic edges
+  const [nodes, setNodes] = useState<Node<RegulatoryDocNodeData>[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
+
+  // Track node IDs string to know when actual documents change vs just selection/drag updates
+  const prevNodeIdsRef = React.useRef<string>("");
+  const nodeIdsKey = useMemo(() => rawNodes.map((n) => n.id).sort().join(","), [rawNodes]);
+
+  // Compute Dagre TB layout on new graph, or preserve dragged positions on selection change
+  useEffect(() => {
+    const isNewGraph = prevNodeIdsRef.current !== nodeIdsKey;
+    prevNodeIdsRef.current = nodeIdsKey;
+
+    if (isNewGraph) {
+      // First time loading this graph or region changed: compute full Dagre layout
+      const { flowNodes, flowEdges } = getDagreLayout(rawNodes, rawEdges, selectedNodeId, predecessorNodeId);
+      setNodes(flowNodes);
+      setEdges(flowEdges);
+      setTimeout(() => {
+        fitView({ padding: 0.15, duration: 400 });
+      }, 50);
+    } else {
+      // Same graph: preserve current user-dragged positions, only update selection states
+      setNodes((prevNodes) => {
+        const posMap = new Map(prevNodes.map((n) => [n.id, n.position]));
+        return rawNodes.map((node) => {
+          const isSelected = node.id === selectedNodeId;
+          const isPredecessor = node.id === predecessorNodeId;
+          const existingPos = posMap.get(node.id) || { x: 0, y: 0 };
+          return {
+            id: node.id,
+            type: "regulatoryDocNode",
+            draggable: true,
+            selectable: true,
+            position: existingPos,
+            sourcePosition: Position.Bottom,
+            targetPosition: Position.Top,
+            data: {
+              id: node.id,
+              label: node.label,
+              subLabel: node.subLabel,
+              ref: node.ref,
+              publishedDate: node.publishedDate,
+              effectiveDate: node.effectiveDate,
+              badge: node.badge,
+              badgeColor: node.badgeColor,
+              versionLabel: node.versionLabel,
+              isSelected,
+              isPredecessor,
+            },
+          };
+        });
+      });
+
+      setEdges(() => {
+        return rawEdges.map((edge) => {
+          const labelKey = (edge.label || "amends").toLowerCase();
+          const styleInfo = EDGE_STYLES[labelKey] ?? EDGE_STYLES.amends;
+          const isActivePair =
+            (edge.source === predecessorNodeId && edge.target === selectedNodeId) ||
+            (edge.source === selectedNodeId && edge.target === predecessorNodeId);
+
+          return {
+            id: edge.id || `edge-${edge.source}-${edge.target}`,
+            source: edge.source,
+            target: edge.target,
+            sourceHandle: "source-bottom",
+            targetHandle: "target-top",
+            type: "relationEdge",
+            animated: isActivePair,
+            data: {
+              label: edge.label || "amends",
+              isSelected: isActivePair,
+              isActivePair,
+            },
+            style: {
+              stroke: isActivePair ? "#2563EB" : styleInfo.color,
+              strokeWidth: isActivePair ? 3 : 1.75,
+            },
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: isActivePair ? "#2563EB" : styleInfo.color,
+              width: 16,
+              height: 16,
+            },
+          };
+        });
+      });
+    }
+  }, [nodeIdsKey, rawNodes, rawEdges, selectedNodeId, predecessorNodeId, fitView]);
+
+  // Support free dragging and repositioning of points/nodes
+  const onNodesChange: OnNodesChange<Node<RegulatoryDocNodeData>> = useCallback(
+    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
+    []
+  );
+
+  const onEdgesChange: OnEdgesChange = useCallback(
+    (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
+    []
+  );
 
   // Recenter when nodes change or layout changes
   useEffect(() => {
     const timer = setTimeout(() => {
-      fitView({ padding: 0.2, duration: 400 });
+      fitView({ padding: 0.15, duration: 400 });
     }, 80);
     return () => clearTimeout(timer);
   }, [rawNodes, isCurrentlyExpanded, isCurrentlyShrunk, fitView]);
@@ -318,49 +421,65 @@ function FlowCanvasInner({
     [rawEdges, rawNodes, onSelectNode]
   );
 
-  const handleZoomChange = (val: number) => {
-    setZoomLevel(val);
-    zoomTo(val / 100, { duration: 250 });
-  };
-
   const handleResetLayout = () => {
-    fitView({ padding: 0.2, duration: 400 });
-    setZoomLevel(100);
+    const { flowNodes, flowEdges } = getDagreLayout(rawNodes, rawEdges, selectedNodeId, predecessorNodeId);
+    setNodes(flowNodes);
+    setEdges(flowEdges);
+    setTimeout(() => {
+      fitView({ padding: 0.15, duration: 400 });
+    }, 50);
   };
 
   return (
     <div className="flex flex-col h-full bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
       {/* Star-of-the-Show Card Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-slate-50 via-white to-blue-50/20 shrink-0">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-gradient-to-r from-slate-50 via-white to-blue-50/20 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
-            <GitFork className="w-4 h-4" />
+          <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <GitFork className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold text-slate-900 tracking-tight">Regulatory Version Flow</h3>
-            </div>
+            <h3 className="text-xs font-bold text-slate-900 tracking-tight">Regulatory Version Flow</h3>
             <p className="text-[10px] text-slate-500 truncate max-w-[240px] font-medium">{pillarTitle}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {/* Zoom Selector */}
-          <select
-            value={zoomLevel}
-            onChange={(e) => handleZoomChange(Number(e.target.value))}
-            className="text-[11px] font-semibold bg-white hover:bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 cursor-pointer focus:outline-hidden shadow-2xs"
+        <div className="flex items-center gap-1">
+          {/* Zoom In Button */}
+          <button
+            type="button"
+            onClick={() => zoomIn({ duration: 200 })}
+            title="Zoom In (+)"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           >
-            <option value={75}>🔍 75%</option>
-            <option value={100}>🔍 100%</option>
-            <option value={125}>🔍 125%</option>
-          </select>
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
 
-          {/* Fit View / Center Button */}
+          {/* Zoom Out Button */}
+          <button
+            type="button"
+            onClick={() => zoomOut({ duration: 200 })}
+            title="Zoom Out (-)"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Fit View / Frame [ ] Button */}
+          <button
+            type="button"
+            onClick={() => fitView({ padding: 0.15, duration: 300 })}
+            title="Fit to View [ ]"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          >
+            <Scan className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Reset Layout Button */}
           <button
             type="button"
             onClick={handleResetLayout}
-            title="Fit View & Center Graph"
+            title="Reset Node Positions & Layout"
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -479,23 +598,24 @@ function FlowCanvasInner({
       {/* React Flow Canvas */}
       <div className="relative flex-1 bg-gradient-to-b from-slate-50/70 to-slate-100/40">
         <ReactFlow
-          nodes={flowNodes}
-          edges={flowEdges}
+          nodes={nodes}
+          edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
           onNodeClick={handleNodeClick}
+          nodesDraggable={true}
+          nodesConnectable={false}
+          elementsSelectable={true}
           fitView
-          fitViewOptions={{ padding: 0.2 }}
-          minZoom={0.25}
+          fitViewOptions={{ padding: 0.15 }}
+          minZoom={0.2}
           maxZoom={2}
           proOptions={{ hideAttribution: true }}
           className="select-none"
         >
           <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#CBD5E1" />
-          <Controls
-            className="!bg-white !shadow-sm !border !border-slate-200 !rounded-xl !p-0.5 !left-4 !top-4"
-            showInteractive={false}
-          />
           <MiniMap
             pannable
             zoomable

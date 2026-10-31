@@ -431,22 +431,22 @@ export default function MonitorCommandCenterPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Title & Controls Header */}
       <div className="flex items-start justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-0.5">
             <ProvenanceBadge type="Official RBI" />
             <span className="text-xs font-mono text-[#5C5C66]">Multi-Region Version Evolution Engine</span>
           </div>
           <h1 className="text-2xl font-bold text-[#1B1B1F]">Regulatory Version Flow & Monitor</h1>
-          <p className="text-sm text-[#5C5C66] mt-1 font-serif">
+          <p className="text-xs text-[#5C5C66] mt-0.5 font-serif">
             Trace regulatory version evolution, compare clause-by-clause amendments, and query grounded AI obligations.
           </p>
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {/* + Add Source Document Button */}
           <button
             type="button"
@@ -462,7 +462,7 @@ export default function MonitorCommandCenterPage() {
             <select
               value={activeRegion}
               onChange={(e) => setActiveRegion(e.target.value)}
-              className="bg-white hover:bg-[#FAF9F6] border border-[#E4E2DC] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#1B1B1F] cursor-pointer focus:outline-hidden"
+              className="bg-white hover:bg-[#FAF9F6] border border-[#E4E2DC] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#1B1B1F] cursor-pointer focus:outline-hidden"
             >
               {regionsList.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -485,7 +485,7 @@ export default function MonitorCommandCenterPage() {
       </div>
 
       {/* 4-Region Selector Bar */}
-      <div className="bg-white border border-[#E4E2DC] rounded-xl p-2.5 flex items-center gap-2 shadow-2xs">
+      <div className="bg-white border border-[#E4E2DC] rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-2xs">
         <button
           type="button"
           onClick={() => scrollRegionCarousel("left")}
@@ -497,7 +497,7 @@ export default function MonitorCommandCenterPage() {
 
         <div
           ref={regionScrollContainerRef}
-          className="flex-1 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth py-0.5"
+          className="flex-1 flex items-center gap-2.5 overflow-x-auto no-scrollbar scroll-smooth py-0.5"
         >
           {regionsList.map((r) => {
             const isActive = activeRegion === r.id;
@@ -506,22 +506,22 @@ export default function MonitorCommandCenterPage() {
                 key={r.id}
                 type="button"
                 onClick={() => setActiveRegion(r.id)}
-                className={`flex items-center gap-3 text-left transition-all shrink-0 ${
+                className={`flex items-center gap-2.5 text-left transition-all shrink-0 rounded-lg px-3 py-1.5 ${
                   isActive
-                    ? "border-2 border-[#2B3A8C] bg-[#EEF2FF] shadow-xs rounded-xl px-4 py-2"
-                    : "border border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#CDC9C0] rounded-xl px-4 py-2 hover:bg-white"
+                    ? "border-2 border-[#2B3A8C] bg-[#EEF2FF] shadow-xs"
+                    : "border border-[#E4E2DC] bg-[#FAF9F6] hover:border-[#CDC9C0] hover:bg-white"
                 }`}
               >
-                <span className="text-xl shrink-0">{r.badge}</span>
+                <span className="text-lg shrink-0">{r.badge}</span>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <span className={`text-xs font-bold ${isActive ? "text-[#2B3A8C]" : "text-[#1B1B1F]"}`}>
                       {r.name}
                     </span>
                     <span className="text-[10px] text-[#5C5C66]">({r.country})</span>
                   </div>
-                  <div className="text-[10px] text-[#5C5C66] font-mono">
-                    {r.docCount} regulatory instruments
+                  <div className="text-[9.5px] text-[#5C5C66] font-mono leading-none">
+                    {r.docCount} instruments
                   </div>
                 </div>
               </button>
@@ -540,7 +540,7 @@ export default function MonitorCommandCenterPage() {
       </div>
 
       {/* 3-Column Workspace Grid */}
-      <div className="grid grid-cols-12 gap-4 h-[calc(100vh-270px)] min-h-[640px]">
+      <div className="grid grid-cols-12 gap-3.5 h-[calc(100vh-215px)] min-h-[640px]">
             {/* ===============================================================
                 COLUMN 1: REGULATORY VERSION FLOW (STAR OF THE SHOW)
             =============================================================== */}
