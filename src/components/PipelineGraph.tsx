@@ -1,16 +1,21 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import cytoscape, { Core } from "cytoscape";
-import dagre from "cytoscape-dagre";
-
-let isDagreRegistered = false;
-if (typeof window !== "undefined" && !isDagreRegistered) {
-  try {
-    cytoscape.use(dagre);
-    isDagreRegistered = true;
-  } catch {}
-}
+import React, { useMemo } from "react";
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  Handle,
+  MiniMap,
+  Position,
+  ReactFlow,
+  useNodesState,
+  type Edge,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import dagre from "@dagrejs/dagre";
 
 export type StageStatus = "idle" | "running" | "verified" | "warning" | "error";
 
@@ -42,150 +47,222 @@ const DEFAULT_STAGES: PipelineStageNode[] = [
   { id: "step-8", stepNumber: 8, stageName: "STAGE 4 (Closure)", label: "Step 8: Evidence & Audit Closure", status: "verified", executionMode: "sequential", latencyMs: 120, itemCount: 12 },
 ];
 
+const PIPELINE_EDGES: Array<{ source: string; target: string }> = [
+  { source: "step-1", target: "step-2" },
+  { source: "step-1", target: "step-3" },
+  { source: "step-2", target: "step-4a" },
+  { source: "step-2", target: "step-4b" },
+  { source: "step-3", target: "step-4c" },
+  { source: "step-4a", target: "step-7b" },
+  { source: "step-4b", target: "step-7b" },
+  { source: "step-4c", target: "step-7b" },
+  { source: "step-7b", target: "step-8" },
+];
+
+// Same palette as the previous Cytoscape theme
+const STATUS_STYLES: Record<
+  StageStatus,
+  { bg: string; border: string; text: string; badge: string; dot: string }
+> = {
+  idle: { bg: "#F8FAFC", border: "#94A3B8", text: "#475569", badge: "#F1F5F9", dot: "#94A3B8" },
+  running: { bg: "#EFF6FF", border: "#3B82F6", text: "#1E40AF", badge: "#DBEAFE", dot: "#3B82F6" },
+  verified: { bg: "#ECFDF5", border: "#10B981", text: "#065F46", badge: "#D1FAE5", dot: "#10B981" },
+  warning: { bg: "#FFFBEB", border: "#F59E0B", text: "#92400E", badge: "#FEF3C7", dot: "#F59E0B" },
+  error: { bg: "#FEF2F2", border: "#EF4444", text: "#991B1B", badge: "#FEE2E2", dot: "#EF4444" },
+};
+
+const NODE_WIDTH = 216;
+const NODE_HEIGHT = 86;
+
+type StageNodeData = {
+  stage: PipelineStageNode;
+  selected?: boolean;
+};
+
+function StageNode({ data }: NodeProps<Node<StageNodeData>>) {
+  const { stage, selected } = data;
+  const s = STATUS_STYLES[stage.status] ?? STATUS_STYLES.idle;
+  const isRunning = stage.status === "running";
+
+  return (
+    <div
+      className="relative flex h-full w-full cursor-pointer flex-col justify-between rounded-lg px-3 py-2 transition-shadow"
+      style={{
+        background: `linear-gradient(180deg, #FFFFFF 0%, ${s.bg} 100%)`,
+        border: `2px solid ${selected ? "#1E293B" : s.border}`,
+        boxShadow: selected
+          ? "0 4px 14px rgba(30, 41, 59, 0.18)"
+          : "0 1px 3px rgba(30, 41, 59, 0.08)",
+      }}
+    >
+      {/* status dot + step number */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={`inline-block h-2 w-2 shrink-0 rounded-full ${isRunning ? "animate-pulse" : ""}`}
+            style={{ backgroundColor: s.dot }}
+          />
+          <span
+            className="truncate font-mono text-[9px] font-semibold tracking-wider uppercase"
+            style={{ color: s.text }}
+          >
+            {stage.stageName}
+          </span>
+        </div>
+        <span
+          className="shrink-0 rounded px-1 py-0.5 font-mono text-[9px] font-semibold"
+          style={{ backgroundColor: s.badge, color: s.text }}
+        >
+          {stage.status.toUpperCase()}
+        </span>
+      </div>
+
+      {/* label */}
+      <div
+        className="text-[11.5px] font-semibold leading-snug text-[#1F2937]"
+        style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+      >
+        {stage.label}
+      </div>
+
+      {/* meta row */}
+      <div className="flex items-center gap-2 font-mono text-[9px]" style={{ color: s.text }}>
+        <span className="rounded bg-white/70 px-1 py-0.5 border" style={{ borderColor: s.border + "55" }}>
+          {stage.executionMode ?? "sequential"}
+        </span>
+        {stage.latencyMs !== undefined && (
+          <span>{stage.latencyMs}ms</span>
+        )}
+        {stage.itemCount !== undefined && (
+          <span>{stage.itemCount} items</span>
+        )}
+      </div>
+
+      {/* invisible handles */}
+      <Handle type="target" position={Position.Left} className="!opacity-0 !w-2 !h-2" />
+      <Handle type="source" position={Position.Right} className="!opacity-0 !w-2 !h-2" />
+    </div>
+  );
+}
+
+const nodeTypes = { stageNode: StageNode };
+
+function layoutStages(stages: PipelineStageNode[]): Map<string, { x: number; y: number }> {
+  const g = new dagre.graphlib.Graph();
+  g.setGraph({ rankdir: "LR", nodesep: 48, ranksep: 90, marginx: 24, marginy: 24 });
+  g.setDefaultEdgeLabel(() => ({}));
+
+  for (const s of stages) {
+    g.setNode(s.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+  }
+  for (const e of PIPELINE_EDGES) {
+    if (g.hasNode(e.source) && g.hasNode(e.target)) g.setEdge(e.source, e.target);
+  }
+
+  dagre.layout(g);
+
+  const positions = new Map<string, { x: number; y: number }>();
+  for (const s of stages) {
+    const n = g.node(s.id);
+    if (n) {
+      positions.set(s.id, {
+        x: n.x - NODE_WIDTH / 2,
+        y: n.y - NODE_HEIGHT / 2,
+      });
+    }
+  }
+  return positions;
+}
+
 export default function PipelineGraph({
   stages = DEFAULT_STAGES,
   onSelectStage,
   className = "",
 }: PipelineGraphProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const cyRef = useRef<Core | null>(null);
+  const nodes: Node<StageNodeData>[] = useMemo(() => {
+    const positions = layoutStages(stages);
+    const selected = stages.find((s) => s.status === "running") || null;
 
-  useEffect(() => {
-    if (!containerRef.current) return;
+    return stages.map((s) => ({
+      id: s.id,
+      type: "stageNode",
+      data: { stage: s, selected: selected ? s.id === selected.id : false },
+      position: positions.get(s.id) ?? { x: 0, y: 0 },
+      selectable: true,
+    }));
+  }, [stages]);
 
-    // Define edges representing the 4-Stage Parallel DAG
-    const edges = [
-      { id: "e1", source: "step-1", target: "step-2" },
-      { id: "e2", source: "step-1", target: "step-3" },
-      { id: "e3", source: "step-2", target: "step-4a" },
-      { id: "e4", source: "step-2", target: "step-4b" },
-      { id: "e5", source: "step-3", target: "step-4c" },
-      { id: "e6", source: "step-4a", target: "step-7b" },
-      { id: "e7", source: "step-4b", target: "step-7b" },
-      { id: "e8", source: "step-4c", target: "step-7b" },
-      { id: "e9", source: "step-7b", target: "step-8" },
-    ];
+  const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node<StageNodeData>>(
+    [] as Node<StageNodeData>[]
+  );
 
-    const elements = [
-      ...stages.map((s) => ({
-        data: {
-          id: s.id,
-          label: `${s.label}\n[${s.status.toUpperCase()}]`,
-          status: s.status,
-          stepNumber: s.stepNumber,
-          stageName: s.stageName,
-        },
-      })),
-      ...edges.map((e) => ({
-        data: {
-          id: e.id,
+  React.useEffect(() => {
+    setFlowNodes(nodes);
+  }, [nodes, setFlowNodes]);
+
+  const edges: Edge[] = useMemo(
+    () =>
+      PIPELINE_EDGES.filter(
+        (e) => stages.some((s) => s.id === e.source) && stages.some((s) => s.id === e.target)
+      ).map((e, i) => {
+        const source = stages.find((s) => s.id === e.source);
+        const isFlowing = source?.status === "running";
+        return {
+          id: `e${i}-${e.source}-${e.target}`,
           source: e.source,
           target: e.target,
-        },
-      })),
-    ];
-
-    const cy = cytoscape({
-      container: containerRef.current,
-      elements,
-      boxSelectionEnabled: false,
-      style: [
-        {
-          selector: "node",
+          type: "smoothstep",
+          animated: isFlowing,
           style: {
-            content: "data(label)",
-            "text-valign": "center",
-            "text-halign": "center",
-            "font-family": "Inter, sans-serif",
-            "font-size": "11px",
-            "font-weight": 600,
-            "text-wrap": "wrap",
-            "text-max-width": "160px",
-            shape: "round-rectangle",
-            width: 190,
-            height: 64,
-            padding: "8px",
-            "border-width": 2,
+            strokeWidth: 2,
+            stroke: isFlowing ? "#3B82F6" : "#94A3B8",
           },
-        },
-        // slate = idle
-        {
-          selector: "node[status = 'idle']",
-          style: {
-            "background-color": "#F8FAFC",
-            "border-color": "#94A3B8",
-            color: "#475569",
+          markerEnd: {
+            type: "arrowclosed",
+            width: 14,
+            height: 14,
+            color: isFlowing ? "#3B82F6" : "#94A3B8",
           },
-        },
-        // blue = running
-        {
-          selector: "node[status = 'running']",
-          style: {
-            "background-color": "#EFF6FF",
-            "border-color": "#3B82F6",
-            color: "#1E40AF",
-          },
-        },
-        // emerald = verified pass
-        {
-          selector: "node[status = 'verified']",
-          style: {
-            "background-color": "#ECFDF5",
-            "border-color": "#10B981",
-            color: "#065F46",
-          },
-        },
-        // amber = warning / low-priority alert
-        {
-          selector: "node[status = 'warning']",
-          style: {
-            "background-color": "#FFFBEB",
-            "border-color": "#F59E0B",
-            color: "#92400E",
-          },
-        },
-        // crimson = error / needs human review
-        {
-          selector: "node[status = 'error']",
-          style: {
-            "background-color": "#FEF2F2",
-            "border-color": "#EF4444",
-            color: "#991B1B",
-          },
-        },
-        {
-          selector: "edge",
-          style: {
-            width: 2,
-            "line-color": "#94A3B8",
-            "target-arrow-color": "#94A3B8",
-            "target-arrow-shape": "triangle",
-            "curve-style": "bezier",
-          },
-        },
-      ],
-      layout: {
-        name: "dagre",
-        rankDir: "LR",
-        nodeSep: 45,
-        rankSep: 80,
-      } as unknown as cytoscape.LayoutOptions,
-    });
-
-    cy.on("tap", "node", (evt) => {
-      if (onSelectStage) onSelectStage(evt.target.id());
-    });
-
-    cyRef.current = cy;
-
-    return () => {
-      cy.destroy();
-    };
-  }, [stages, onSelectStage]);
+        };
+      }),
+    [stages]
+  );
 
   return (
-    <div className={`relative w-full h-[460px] border border-[#E4E2DC] rounded-lg bg-[#FAF9F6] ${className}`}>
-      <div ref={containerRef} className="w-full h-full" />
+    <div
+      className={`relative w-full h-[460px] overflow-hidden border border-[#E4E2DC] rounded-lg bg-[#FAF9F6] ${className}`}
+    >
+      <ReactFlow
+        nodes={flowNodes}
+        onNodesChange={onNodesChange}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        onNodeClick={(_, node) => onSelectStage?.(node.id)}
+        nodesConnectable={false}
+        fitView
+        fitViewOptions={{ padding: 0.15 }}
+        minZoom={0.2}
+        maxZoom={2}
+        proOptions={{ hideAttribution: false }}
+        selectionOnDrag
+        panOnDrag={[1, 2]}
+        zoomOnDoubleClick={false}
+        colorMode="light"
+      >
+        <Background variant={BackgroundVariant.Dots} gap={18} size={1.5} color="#DCD9D0" />
+        <Controls showInteractive={false} position="bottom-right" />
+        <MiniMap
+          pannable
+          zoomable
+          position="bottom-left"
+          maskColor="rgba(250, 249, 246, 0.75)"
+          style={{ border: "1px solid #E4E2DC", borderRadius: 6, backgroundColor: "#FAF9F6" }}
+          nodeColor={(n) =>
+            (STATUS_STYLES[(n.data as StageNodeData)?.stage?.status ?? "idle"] ??
+              STATUS_STYLES.idle).border
+          }
+        />
+      </ReactFlow>
     </div>
   );
 }

@@ -4,39 +4,41 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Compass,
-  BookOpen,
-  GitFork,
-  GitCompare,
-  FileCheck2,
+  // Compass,
+  // BookOpen,
+  // GitFork,
+  // GitCompare,
+  // FileCheck2,
   Building2,
   Share2,
-  FileSpreadsheet,
+  // FileSpreadsheet,
   Workflow,
   History,
-  Gauge,
-  HelpCircle,
+  // Gauge,
+  // HelpCircle,
   Database,
   ChevronDown,
   User,
   CheckCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { useApp, UserRole } from "./AppContext";
 import { AsOfControl } from "./AsOfControl";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Radar", icon: Compass, description: "Change event horizon & countdowns" },
-  { href: "/library", label: "Library", icon: BookOpen, description: "RBI corpus hierarchy (P1 -> cp1 -> cp2)" },
-  { href: "/lineage", label: "Lineage", icon: GitFork, description: "Multi-hop circular graph & as-of status" },
-  { href: "/compare", label: "Compare", icon: GitCompare, description: "v1 vs v2 split diff & amendments" },
-  { href: "/ledger", label: "Ledger", icon: FileCheck2, description: "Normative obligation registry" },
-  { href: "/organization", label: "Organization", icon: Building2, description: "Demo Bank products & policy graphs" },
-  { href: "/impact", label: "Impact", icon: Share2, description: "Tri-layer ripple (Policy, Process, System)" },
-  { href: "/assessments/ecl-2026-irac", label: "Assessments", icon: FileSpreadsheet, description: "Severity & loan book exposure" },
+  { href: "/monitor", label: "Monitor & Explore", icon: ShieldCheck, description: "Unified Command Center: DAG Version Flow, Split Diff & AI Assistant" },
+  { href: "/impact", label: "Impact Assessment", icon: Share2, description: "Level 2: Internal repository, 4-state gap analysis & compliance matrix" },
+  // { href: "/", label: "Radar", icon: Compass, description: "Change event horizon & countdowns" },
+  // { href: "/library", label: "Library", icon: BookOpen, description: "RBI corpus hierarchy (P1 -> cp1 -> cp2)" },
+  // { href: "/lineage", label: "Lineage", icon: GitFork, description: "Multi-hop circular graph & as-of status" },
+  // { href: "/compare", label: "Compare", icon: GitCompare, description: "v1 vs v2 split diff & amendments" },
+  // { href: "/ledger", label: "Ledger", icon: FileCheck2, description: "Normative obligation registry" },
+  // { href: "/organization", label: "Organization", icon: Building2, description: "Demo Bank products & policy graphs" },
+  // { href: "/assessments/ecl-2026-irac", label: "Assessments", icon: FileSpreadsheet, description: "Severity & loan book exposure" },
   { href: "/admin/pipeline", label: "Admin Pipeline", icon: Workflow, description: "8-step DAG, alerts & rollback" },
   { href: "/audit", label: "Audit", icon: History, description: "SHA-256 tamper-evident decision trace" },
-  { href: "/evaluation", label: "Evaluation", icon: Gauge, description: "Pipeline accuracy & adversarial benchmarks" },
-  { href: "/about", label: "About", icon: HelpCircle, description: "Architecture, trust model & hackathon brief" },
+  // { href: "/evaluation", label: "Evaluation", icon: Gauge, description: "Pipeline accuracy & adversarial benchmarks" },
+  // { href: "/about", label: "About", icon: HelpCircle, description: "Architecture, trust model & hackathon brief" },
 ];
 
 const ROLES: UserRole[] = [
@@ -146,12 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Top Operational Header */}
         <header className="h-14 bg-white border-b border-[#E4E2DC] px-6 flex items-center justify-between shrink-0 shadow-2xs">
           {/* Breadcrumb / Section context */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-[#5C5C66]">Institutional Point of View:</span>
-            <span className="font-semibold text-[#1B1B1F] bg-[#F1EFEA] px-2 py-0.5 rounded font-mono">
-              {institutionName || "Demo Bank (synthetic)"}
-            </span>
-          </div>
+          <div className="flex items-center gap-2 text-xs" />
 
           {/* Controls: As-Of Date + Role Switcher */}
           <div className="flex items-center gap-4">
@@ -199,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Content Area */}
         <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-7xl mx-auto">{children}</div>
+          <div className={pathname === "/monitor" ? "w-full" : "max-w-7xl mx-auto"}>{children}</div>
         </main>
       </div>
     </div>
