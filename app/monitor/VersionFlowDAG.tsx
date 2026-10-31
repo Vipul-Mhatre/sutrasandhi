@@ -294,6 +294,38 @@ function FlowCanvasInner({
   const [nodes, setNodes] = useState<Node<RegulatoryDocNodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
 
+  // Dynamically compute active lineage path from root down to the selected target node along incoming edges
+  const activeChainNodes = useMemo(() => {
+    if (rawNodes.length === 0) return [];
+
+    const targetId = selectedNodeId || (rawNodes.length > 1 ? rawNodes[1].id : rawNodes[0].id);
+    const targetNode = rawNodes.find((n) => n.id === targetId) || rawNodes[0];
+
+    const chain: VersionNode[] = [targetNode];
+    const visited = new Set<string>([targetNode.id]);
+    let currentId = targetNode.id;
+
+    while (currentId) {
+      const inEdge = rawEdges.find((e) => e.target === currentId);
+      if (inEdge && inEdge.source && !visited.has(inEdge.source)) {
+        const parentNode = rawNodes.find((n) => n.id === inEdge.source);
+        if (parentNode) {
+          chain.unshift(parentNode);
+          visited.add(parentNode.id);
+          currentId = parentNode.id;
+          continue;
+        }
+      }
+      break;
+    }
+
+    if (chain.length === 1 && rawNodes.length > 1 && chain[0].id !== rawNodes[0].id) {
+      chain.unshift(rawNodes[0]);
+    }
+
+    return chain;
+  }, [rawNodes, rawEdges, selectedNodeId]);
+
   // Track node IDs string to know when actual documents change vs just selection/drag updates
   const prevNodeIdsRef = React.useRef<string>("");
   const nodeIdsKey = useMemo(() => rawNodes.map((n) => n.id).sort().join(","), [rawNodes]);
@@ -512,13 +544,14 @@ function FlowCanvasInner({
         </div>
       </div>
 
-      {/* Interactive Breadcrumb Ribbon: Star-of-the-Show Multi-Hop Chain */}
+      {/* Interactive Breadcrumb Ribbon: Dynamic Lineage Chain */}
       <div className="px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[10px] shrink-0 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1.5 text-slate-600 font-mono">
-          <span className="font-semibold text-slate-400 uppercase tracking-wider text-[9px]">Active Chain:</span>
-          {rawNodes.map((node, i) => {
+          <span className="font-semibold text-slate-400 uppercase tracking-wider text-[9px]">Active Lineage:</span>
+          {activeChainNodes.map((node, i) => {
             const isTarget = node.id === selectedNodeId;
             const isParent = node.id === predecessorNodeId;
+            const parentInChain = i > 0 ? activeChainNodes[i - 1].id : undefined;
             return (
               <React.Fragment key={node.id}>
                 {i > 0 && (
@@ -528,7 +561,7 @@ function FlowCanvasInner({
                 )}
                 <button
                   type="button"
-                  onClick={() => onSelectNode(node.id, i > 0 ? rawNodes[i - 1].id : undefined)}
+                  onClick={() => onSelectNode(node.id, parentInChain)}
                   className={`px-2 py-0.5 rounded font-semibold transition-all ${
                     isTarget
                       ? "bg-blue-600 text-white shadow-2xs"
@@ -536,6 +569,7 @@ function FlowCanvasInner({
                       ? "bg-amber-100 text-amber-800 border border-amber-300"
                       : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
                   }`}
+                  title={`${node.label} (${node.ref})`}
                 >
                   {node.versionLabel || `v${i + 1}`} ({node.badge})
                 </button>
@@ -545,7 +579,7 @@ function FlowCanvasInner({
         </div>
 
         <div className="text-[10px] font-mono text-slate-400 shrink-0 ml-2">
-          {rawNodes.length} Circulars Connected
+          {rawNodes.length} Circulars in Evolution Graph
         </div>
       </div>
 
