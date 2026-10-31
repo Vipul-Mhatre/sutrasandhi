@@ -20,11 +20,13 @@ import {
   ChevronDown,
   User,
   CheckCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { useApp, UserRole } from "./AppContext";
 import { AsOfControl } from "./AsOfControl";
 
 const NAV_ITEMS = [
+  { href: "/monitor", label: "Monitor & Explore", icon: ShieldCheck, description: "Unified Command Center: DAG Version Flow, Split Diff & AI Assistant" },
   { href: "/", label: "Radar", icon: Compass, description: "Change event horizon & countdowns" },
   { href: "/library", label: "Library", icon: BookOpen, description: "RBI corpus hierarchy (P1 -> cp1 -> cp2)" },
   { href: "/lineage", label: "Lineage", icon: GitFork, description: "Multi-hop circular graph & as-of status" },
@@ -51,6 +53,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { role, setRole, snapshotId, institutionName } = useApp();
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+
+  // If on the unified Command Center page, let it render its custom full-screen chrome
+  if (pathname === "/monitor") {
+    return <>{children}</>;
+  }
 
   return (
     <div className="flex h-screen bg-[#F7F6F3] text-[#1B1B1F] overflow-hidden">

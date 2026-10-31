@@ -26,13 +26,22 @@ export default function RadarPage() {
           </p>
         </div>
 
-        <Link
-          href="/admin/pipeline"
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#2B3A8C] hover:bg-[#1E295F] text-white text-xs font-semibold shadow-xs"
-        >
-          <span>Open Admin Control Plane</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/monitor"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs"
+          >
+            <span>Monitor & Explore</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          <Link
+            href="/admin/pipeline"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#2B3A8C] hover:bg-[#1E295F] text-white text-xs font-semibold shadow-xs"
+          >
+            <span>Admin Control Plane</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
       {/* Timeline Strip */}
