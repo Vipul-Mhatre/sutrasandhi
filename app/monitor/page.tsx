@@ -30,6 +30,7 @@ import {
   CheckCircle2,
   Ticket,
   FolderKanban,
+  FileSpreadsheet,
 } from "lucide-react";
 import * as Diff from "diff";
 import { AddSourceModal } from "./AddSourceModal";
@@ -1141,36 +1142,46 @@ SutraSandhi AI Compliance Assistant (Direct JIRA Cloud Sync)`;
                                 <span className="text-[10px] text-rose-700 font-medium">
                                   {msg.conflicts.length} statutory violations found in {msg.productDocTitle || "Product Document"}
                                 </span>
-                                {createdTickets["master"] ? (
-                                  <a
-                                    href={createdTickets["master"].url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-3 py-1.5 rounded-lg transition-colors"
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <Link
+                                    href="/impact?circular=dra-credit-2026"
+                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors shadow-2xs"
+                                    title="Inspect product specifications and 4-state gap analysis in Impact Studio"
                                   >
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>Created: {createdTickets["master"].key} (View in Jira ↗)</span>
-                                  </a>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    disabled={creatingTicketId === "master"}
-                                    onClick={() => handleCreateMasterJiraTicket(msg.conflicts!, msg.errorSummary!, msg.regPolicyTitle, msg.productDocTitle)}
-                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-rose-700 hover:bg-rose-800 border border-rose-800 px-3 py-1.5 rounded-lg transition-all shadow-xs disabled:opacity-50"
-                                  >
-                                    {creatingTicketId === "master" ? (
-                                      <>
-                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        <span>Creating in JIRA (KAN)...</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <FolderKanban className="w-3.5 h-3.5" />
-                                        <span>Create Master JIRA Ticket</span>
-                                      </>
-                                    )}
-                                  </button>
-                                )}
+                                    <FileSpreadsheet className="w-3.5 h-3.5 text-purple-700" />
+                                    <span>View in Impact Studio →</span>
+                                  </Link>
+                                  {createdTickets["master"] ? (
+                                    <a
+                                      href={createdTickets["master"].url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-3 py-1.5 rounded-lg transition-colors"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                      <span>Created: {createdTickets["master"].key} (View in Jira ↗)</span>
+                                    </a>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={creatingTicketId === "master"}
+                                      onClick={() => handleCreateMasterJiraTicket(msg.conflicts!, msg.errorSummary!, msg.regPolicyTitle, msg.productDocTitle)}
+                                      className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-rose-700 hover:bg-rose-800 border border-rose-800 px-3 py-1.5 rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                                    >
+                                      {creatingTicketId === "master" ? (
+                                        <>
+                                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                          <span>Creating in JIRA (KAN)...</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <FolderKanban className="w-3.5 h-3.5" />
+                                          <span>Create Master JIRA Ticket</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                             )}
                           </div>

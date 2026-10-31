@@ -37,14 +37,18 @@ Return a JSON array of evaluated obligations.`;
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     try {
+      const modelToUse = process.env.OLLAMA_MODEL || "qwen2.5:latest";
       const ollamaRes = await fetch("http://127.0.0.1:11434/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "llama3:latest",
+          model: modelToUse,
           prompt,
           format: "json",
           stream: false,
+          options: {
+            num_predict: 250,
+          },
         }),
         signal: controller.signal,
       });
@@ -53,8 +57,8 @@ Return a JSON array of evaluated obligations.`;
 
       if (ollamaRes.ok) {
         const ollamaData = await ollamaRes.json();
-        usedModel = "ollama-llama3";
-        analysisEngine = "Local Ollama LLM (llama3:latest)";
+        usedModel = `ollama-${modelToUse}`;
+        analysisEngine = `Local Ollama LLM (${modelToUse})`;
         // If Ollama returned a response, we can parse or merge it
         try {
           const parsed = JSON.parse(ollamaData.response);
