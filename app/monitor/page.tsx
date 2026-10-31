@@ -53,10 +53,10 @@ export default function MonitorCommandCenterPage() {
   // Navigation & Region State
   const [activeRegion, setActiveRegion] = useState<string>("SAMA");
   const [regionsList, setRegionsList] = useState<RegionCard[]>([
-    { id: "SAMA", name: "SAMA", country: "Saudi Arabia", badge: "🇸🇦", docCount: 4, activePillar: "Responsible Finance & AI Governance Framework" },
-    { id: "CBUAE", name: "CBUAE", country: "UAE", badge: "🇦🇪", docCount: 4, activePillar: "Retail Lending Standards & Consumer Protection" },
-    { id: "RBI", name: "RBI", country: "India", badge: "🇮🇳", docCount: 10, activePillar: "IRAC & Expected Credit Loss (ECL) Framework" },
-    { id: "Bank of Ghana", name: "Bank of Ghana", country: "Ghana", badge: "🇬🇭", docCount: 4, activePillar: "Digital Financial Services & Cyber Risk Norms" },
+    { id: "SAMA", name: "SAMA", country: "Saudi Arabia", badge: "🇸🇦", docCount: 10, activePillar: "Responsible Finance & AI Governance Framework" },
+    { id: "CBUAE", name: "CBUAE", country: "UAE", badge: "🇦🇪", docCount: 10, activePillar: "Capital Adequacy & Corporate Governance Standards" },
+    { id: "RBI", name: "RBI", country: "India", badge: "🇮🇳", docCount: 10, activePillar: "Commercial Bank Asset Classification & ECL Framework" },
+    { id: "Bank of Ghana", name: "Bank of Ghana", country: "Ghana", badge: "🇬🇭", docCount: 10, activePillar: "Digital Financial Services & Cyber Risk Norms" },
   ]);
 
   // Version Flow Graph State
@@ -210,59 +210,35 @@ export default function MonitorCommandCenterPage() {
 
     const loadDiff = async () => {
       try {
-        // If comparing real Supabase docs (e.g. RBI or custom uploaded)
-        if (docAId.startsWith("doc-") && docBId.startsWith("doc-")) {
-          const compRes = await fetch(`/api/compare?baseDoc=${encodeURIComponent(docAId)}&targetDoc=${encodeURIComponent(docBId)}&mode=replacement`);
-          const compData = await compRes.json();
+        const compRes = await fetch(
+          `/api/compare?baseDoc=${encodeURIComponent(docAId)}&targetDoc=${encodeURIComponent(docBId)}&mode=replacement`
+        );
+        const compData = await compRes.json();
 
-          if (!ignore && compData.alignments && compData.alignments.length > 0) {
-            const items: AlignedDiffItem[] = compData.alignments.map((a: any) => ({
-              id: a.targetParaId || a.id,
-              sectionRef: a.targetRef ? `Section ${a.targetRef}` : "Regulatory Clause",
-              oldPara: a.beforeSpan,
-              newPara: a.afterSpan,
-              diffSummary: a.diffSummary,
-              wordDiff: a.wordDiff || Diff.diffWordsWithSpace(a.beforeSpan || "", a.afterSpan || ""),
-            }));
-            setDiffItems(items);
-            setLoadingDiff(false);
-            return;
-          }
+        if (!ignore && compData.alignments && compData.alignments.length > 0) {
+          const items: AlignedDiffItem[] = compData.alignments.map((a: any) => ({
+            id: a.targetParaId || a.id,
+            sectionRef: a.targetRef ? `${a.targetRef}` : "Regulatory Clause",
+            oldPara: a.beforeSpan,
+            newPara: a.afterSpan,
+            diffSummary: a.diffSummary,
+            wordDiff: a.wordDiff || Diff.diffWordsWithSpace(a.beforeSpan || "", a.afterSpan || ""),
+          }));
+          setDiffItems(items);
+          setLoadingDiff(false);
+          return;
         }
 
-        // Otherwise load region sample diffs from /api/sources
-        const srcRes = await fetch(`/api/sources?region=${encodeURIComponent(activeRegion)}`);
-        const srcData = await srcRes.json();
         if (!ignore) {
-          const samples: AlignedDiffItem[] = (srcData.sampleDiffs || []).map((s: any) => ({
-            id: s.id,
-            sectionRef: s.sectionRef,
-            oldPara: s.oldPara,
-            newPara: s.newPara,
-            diffSummary: s.diffSummary,
-            wordDiff: Diff.diffWordsWithSpace(s.oldPara || "", s.newPara || ""),
-          }));
-
-          if (samples.length === 0) {
-            // fallback synthetic pair
-            samples.push({
-              id: "fallback-diff-1",
-              sectionRef: "4. Use of AI in Credit Decisioning",
-              oldPara: "Licensed financial institutions may utilize statistical scorecards for credit scoring, provided underlying rules are documented and reviewed biennially by the risk function.",
-              newPara: "Licensed financial institutions using Artificial Intelligence or Machine Learning algorithms for credit decisioning shall maintain human-in-the-loop oversight, full model explainability, bias testing across protected demographic classes, and quarterly validation reports.",
-              diffSummary: "Mandates human-in-the-loop oversight, bias testing, and quarterly reports for AI underwriting.",
-              wordDiff: Diff.diffWordsWithSpace(
-                "Licensed financial institutions may utilize statistical scorecards for credit scoring, provided underlying rules are documented and reviewed biennially by the risk function.",
-                "Licensed financial institutions using Artificial Intelligence or Machine Learning algorithms for credit decisioning shall maintain human-in-the-loop oversight, full model explainability, bias testing across protected demographic classes, and quarterly validation reports."
-              ),
-            });
-          }
-          setDiffItems(samples);
+          setDiffItems([]);
           setLoadingDiff(false);
         }
       } catch (err) {
         console.error("Diff load error:", err);
-        if (!ignore) setLoadingDiff(false);
+        if (!ignore) {
+          setDiffItems([]);
+          setLoadingDiff(false);
+        }
       }
     };
 
@@ -271,7 +247,7 @@ export default function MonitorCommandCenterPage() {
     return () => {
       ignore = true;
     };
-  }, [docAId, docBId, activeRegion]);
+  }, [docAId, docBId]);
 
   // Scroll to bottom of chat on new messages or loading updates
   const chatBottomRef = useRef<HTMLDivElement>(null);

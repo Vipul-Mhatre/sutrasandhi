@@ -75,104 +75,156 @@ const REGION_DEMO_DATA: Record<string, any> = {
       { id: "e2", source: "sama-amend-2025-12", target: "sama-md-2026-01", label: "amends" },
       { id: "e3", source: "sama-amend-2025-12", target: "sama-circ-2026-07", label: "refers_to" },
     ],
-    sampleDiffs: [
-      {
-        id: "diff-sama-1",
-        sectionRef: "4. Use of AI in Credit Decisioning",
-        oldPara: "Licensed financial institutions may utilize statistical scorecards for credit scoring, provided underlying rules are documented and reviewed biennially by the risk function.",
-        newPara: "Licensed financial institutions using Artificial Intelligence or Machine Learning algorithms for credit decisioning shall maintain human-in-the-loop oversight, full model explainability, bias testing across protected demographic classes, and quarterly validation reports submitted to SAMA.",
-        diffSummary: "Mandates human-in-the-loop oversight, bias testing, explainability, and quarterly reporting for AI underwriting.",
-      },
-      {
-        id: "diff-sama-2",
-        sectionRef: "6. Disclosure & Consumer Recourse",
-        oldPara: "Customers declined credit shall be notified in writing within 14 business days with generic risk score indicators.",
-        newPara: "Where automated AI underwriting leads to adverse credit action, the institution must provide the consumer with key adverse factors and clear explanation of decisive variables within 5 business days.",
-        diffSummary: "Shortens adverse action disclosure window to 5 days with mandatory decisive factor disclosure.",
-      },
-    ],
+    sampleDiffs: [],
     keyChange: "Introduces mandatory model explainability, quarterly bias audits, and explicit adverse-action disclosures for all automated credit decisioning models.",
   },
   CBUAE: {
     name: "CBUAE",
     country: "UAE",
     badge: "🇦🇪",
-    activePillar: "Retail Lending Standards & Consumer Protection",
+    activePillar: "Capital Adequacy & Corporate Governance Standards",
     nodes: [
       {
-        id: "cbuae-notice-2024-88",
-        label: "CBUAE Notice No. 2024-88",
-        subLabel: "Retail Lending Risk Norms",
-        ref: "CBUAE/BSD/2024-88",
-        publishedDate: "12 Mar 2024",
-        effectiveDate: "01 Sep 2024",
-        badge: "Original",
+        id: "cbuae-168e1a993b1097aa",
+        label: "Regulations Re Capital Adequacy",
+        subLabel: "Base Regulation",
+        ref: "CBUAE-REGULATIONS-RE-CAPITAL-ADEQUACY",
+        publishedDate: "15 Dec 2017",
+        effectiveDate: "In-Force",
+        badge: "Base Regulation",
         badgeColor: "gray",
-        kind: "directions",
-        versionLabel: "v1",
+        kind: "regulation",
+        versionLabel: "v1.0 (Base Regulation)",
       },
       {
-        id: "cbuae-std-2025-04",
-        label: "CBUAE Standards 2025-04",
-        subLabel: "Digital Onboarding & Automated Credit Checks",
-        ref: "CBUAE/CON/2025-04",
-        publishedDate: "18 May 2025",
-        effectiveDate: "01 Dec 2025",
+        id: "cbuae-592f2d863e1ae97e",
+        label: "Standards for Capital Adequacy of Banks in the UAE",
+        subLabel: "Technical Standards",
+        ref: "CBUAE-STANDARDS-CAPITAL-ADEQUACY-BANKS-UAE",
+        publishedDate: "18 Jul 2018",
+        effectiveDate: "In-Force",
+        badge: "Standards",
+        badgeColor: "blue",
+        kind: "standard",
+        versionLabel: "v1.0-STD (Mandatory Standards)",
+        parentId: "cbuae-168e1a993b1097aa",
+      },
+      {
+        id: "cbuae-57b4467c63cc2078",
+        label: "Guidance for Capital Adequacy of Banks in the UAE",
+        subLabel: "Regulatory Guidance",
+        ref: "CBUAE-GUIDANCE-CAPITAL-ADEQUACY-BANKS-UAE",
+        publishedDate: "20 Nov 2018",
+        effectiveDate: "In-Force",
+        badge: "Guidance",
+        badgeColor: "emerald",
+        kind: "guidance",
+        versionLabel: "v1.1-GUI (Regulatory Guidance)",
+        parentId: "cbuae-592f2d863e1ae97e",
+      },
+      {
+        id: "cbuae-643d78a93eba10d1",
+        label: "Minimum Capital for Banks Regulation",
+        subLabel: "Prudential Capital Floor",
+        ref: "CBUAE-MINIMUM-CAPITAL-BANKS-REGULATION",
+        publishedDate: "10 Feb 2019",
+        effectiveDate: "In-Force",
         badge: "Amendment",
         badgeColor: "blue",
-        kind: "amendment",
-        versionLabel: "v2",
-        parentId: "cbuae-notice-2024-88",
+        kind: "regulation",
+        versionLabel: "v1.2 (Capital Floor)",
+        parentId: "cbuae-168e1a993b1097aa",
       },
       {
-        id: "cbuae-reg-2026-02",
-        label: "CBUAE Regulatory Framework 2026-02",
-        subLabel: "Prudential Risk in Algorithmic Credit",
-        ref: "CBUAE/RISK/2026-02",
-        publishedDate: "15 Jan 2026",
-        effectiveDate: "01 Jun 2026",
+        id: "cbuae-0dc87c9bcb065a0f",
+        label: "Countercyclical Capital Buffer on Credit Exposures",
+        subLabel: "Macroprudential Buffer",
+        ref: "CBUAE-COUNTERCYCLICAL-CAPITAL-BUFFER",
+        publishedDate: "05 Jun 2019",
+        effectiveDate: "In-Force",
         badge: "Further Amendment",
         badgeColor: "green",
-        kind: "directions",
-        versionLabel: "v3a",
-        parentId: "cbuae-std-2025-04",
+        kind: "regulation",
+        versionLabel: "v2.0 (Macroprudential Buffer)",
+        parentId: "cbuae-592f2d863e1ae97e",
       },
       {
-        id: "cbuae-circ-2026-11",
-        label: "CBUAE Circular No. 2026-11",
-        subLabel: "Third-Party FinTech Model Scrutiny",
-        ref: "CBUAE/FIN/2026-11",
-        publishedDate: "01 Aug 2026",
-        effectiveDate: "01 Oct 2026",
+        id: "cbuae-3eccc027b322311d",
+        label: "Accounting Provisions and Capital Requirements - Transitional",
+        subLabel: "ECL Transitional Relief",
+        ref: "CBUAE-REGULATION-REGARDING-ACCOUNTING-PROVISIONS-AND-CAPITAL-REQUIREMENTS-TRANSITIONAL",
+        publishedDate: "15 Apr 2020",
+        effectiveDate: "In-Force",
         badge: "Clarification",
         badgeColor: "purple",
-        kind: "clarification",
-        versionLabel: "v3b",
-        parentId: "cbuae-std-2025-04",
+        kind: "regulation",
+        versionLabel: "v2.1-TRANS (Transitional Relief)",
+        parentId: "cbuae-168e1a993b1097aa",
+      },
+      {
+        id: "cbuae-e597aa5d1bfb3b67",
+        label: "Capital Adequacy Integrated Overview",
+        subLabel: "Basel III Framework",
+        ref: "CBUAE-CAPITAL-ADEQUACY",
+        publishedDate: "01 Oct 2020",
+        effectiveDate: "In-Force",
+        badge: "Direction",
+        badgeColor: "blue",
+        kind: "regulation",
+        versionLabel: "v2.2 (Integrated Framework)",
+        parentId: "cbuae-0dc87c9bcb065a0f",
+      },
+      {
+        id: "cbuae-c55ab6805714e230",
+        label: "Corporate Governance Regulation for Banks",
+        subLabel: "Governance Base",
+        ref: "CBUAE-CORPORATE-GOVERNANCE-REGULATION-BANKS",
+        publishedDate: "18 Jul 2019",
+        effectiveDate: "In-Force",
+        badge: "Base Regulation",
+        badgeColor: "gray",
+        kind: "regulation",
+        versionLabel: "Gov-v1.0 (Governance Base)",
+      },
+      {
+        id: "cbuae-2a2c8cc5f387ccf5",
+        label: "Corporate Governance Standards for Banks",
+        subLabel: "Governance Standards",
+        ref: "CBUAE-CORPORATE-GOVERNANCE-STANDARDS-BANKS",
+        publishedDate: "18 Jul 2019",
+        effectiveDate: "In-Force",
+        badge: "Standards",
+        badgeColor: "blue",
+        kind: "standard",
+        versionLabel: "Gov-v1.1 (Governance Standards)",
+        parentId: "cbuae-c55ab6805714e230",
+      },
+      {
+        id: "cbuae-5c2dffa881f1e0d9",
+        label: "Governance, Internal Control and Shareholding",
+        subLabel: "Internal Controls",
+        ref: "CBUAE-GOVERNANCE-INTERNAL-CONTROL-AND-SHAREHOLDING",
+        publishedDate: "12 May 2020",
+        effectiveDate: "In-Force",
+        badge: "Further Amendment",
+        badgeColor: "green",
+        kind: "regulation",
+        versionLabel: "Gov-v2.0 (Internal Controls)",
+        parentId: "cbuae-2a2c8cc5f387ccf5",
       },
     ],
     edges: [
-      { id: "ce1", source: "cbuae-notice-2024-88", target: "cbuae-std-2025-04", label: "amends" },
-      { id: "ce2", source: "cbuae-std-2025-04", target: "cbuae-reg-2026-02", label: "amends" },
-      { id: "ce3", source: "cbuae-std-2025-04", target: "cbuae-circ-2026-11", label: "refers_to" },
+      { id: "ce1", source: "cbuae-168e1a993b1097aa", target: "cbuae-592f2d863e1ae97e", label: "implements_standards" },
+      { id: "ce2", source: "cbuae-592f2d863e1ae97e", target: "cbuae-57b4467c63cc2078", label: "issues_guidance" },
+      { id: "ce3", source: "cbuae-168e1a993b1097aa", target: "cbuae-643d78a93eba10d1", label: "amends_capital_floor" },
+      { id: "ce4", source: "cbuae-592f2d863e1ae97e", target: "cbuae-0dc87c9bcb065a0f", label: "adds_capital_buffer" },
+      { id: "ce5", source: "cbuae-168e1a993b1097aa", target: "cbuae-3eccc027b322311d", label: "transitional_relief" },
+      { id: "ce6", source: "cbuae-0dc87c9bcb065a0f", target: "cbuae-e597aa5d1bfb3b67", label: "consolidates_framework" },
+      { id: "ce7", source: "cbuae-c55ab6805714e230", target: "cbuae-2a2c8cc5f387ccf5", label: "specifies_governance_rules" },
+      { id: "ce8", source: "cbuae-2a2c8cc5f387ccf5", target: "cbuae-5c2dffa881f1e0d9", label: "amends_internal_controls" },
     ],
-    sampleDiffs: [
-      {
-        id: "diff-cbuae-1",
-        sectionRef: "3. Maximum Debt Burden Ratio (DBR)",
-        oldPara: "The Debt Burden Ratio (DBR) for individual borrowers shall not exceed 50% of the customer's gross verified monthly income.",
-        newPara: "The Debt Burden Ratio (DBR) for individual retail borrowers shall not exceed 50% of verified net salary. Where automated fintech aggregation is utilized, income verification must include dynamic Open Finance API verification rather than scanned PDF statements.",
-        diffSummary: "Requires real-time Open Finance API verification for algorithmic income validation in DBR calculations.",
-      },
-      {
-        id: "diff-cbuae-2",
-        sectionRef: "7. Third-Party Algorithmic Scoring",
-        oldPara: "Banks may contract licensed credit bureaus for credit score assessments.",
-        newPara: "Banks engaging third-party fintech or vendor credit scoring engines remain solely accountable for model governance, cybersecurity vulnerability assessments, and UAE data residency compliance.",
-        diffSummary: "Prohibits offloading model liability; establishes strict UAE data residency for credit telemetry.",
-      },
-    ],
-    keyChange: "Enforces strict UAE domestic data residency and real-time Open Finance API income verification for algorithmic retail underwriting.",
+    sampleDiffs: [],
+    keyChange: "Basel III Capital Adequacy regulations, mandatory technical standards, dynamic transitional accounting relief, and corporate governance compliance rules.",
   },
   "Bank of Ghana": {
     name: "Bank of Ghana",
@@ -237,22 +289,7 @@ const REGION_DEMO_DATA: Record<string, any> = {
       { id: "be2", source: "bog-dir-2025-08", target: "bog-md-2026-03", label: "amends" },
       { id: "be3", source: "bog-dir-2025-08", target: "bog-circ-2026-05", label: "refers_to" },
     ],
-    sampleDiffs: [
-      {
-        id: "diff-bog-1",
-        sectionRef: "2. Mobile Nano-Lending Interest & Fees",
-        oldPara: "Lending institutions shall publish total cost of credit including nominal fees prominently in customer contracts.",
-        newPara: "All digital credit products delivered via mobile telecom USSD or mobile applications shall compute Annual Percentage Rate (APR) transparently, with cumulative default penalty fees capped at no more than 100% of outstanding principal (Statutory In Duplum Rule).",
-        diffSummary: "Mandates statutory In Duplum cap on mobile nano-loans and transparent APR disclosure on USSD channels.",
-      },
-      {
-        id: "diff-bog-2",
-        sectionRef: "5. Automated Credit Decisioning Governance",
-        oldPara: "Regulated entities may automate risk appraisal subject to annual internal audit checks.",
-        newPara: "Algorithmic underwriting systems must be audited semiannually for predatory bias against rural informal sector borrowers and registered with the Bank of Ghana FinTech Office.",
-        diffSummary: "Semiannual bias audits and mandatory registration with the Bank of Ghana FinTech Office.",
-      },
-    ],
+    sampleDiffs: [],
     keyChange: "Enforces the Statutory In Duplum interest cap on mobile micro-loans and requires registration of all automated credit engines with BOG FinTech Office.",
   },
 };
@@ -346,7 +383,7 @@ export async function GET(request: Request) {
         country: "UAE",
         badge: "🇦🇪",
         docCount: Math.max(regionGroups.CBUAE.length, REGION_DEMO_DATA.CBUAE.nodes.length),
-        activePillar: "Retail Lending Standards & Consumer Protection",
+        activePillar: "Capital Adequacy & Corporate Governance Standards",
       },
       {
         id: "RBI",
@@ -386,130 +423,265 @@ export async function GET(request: Request) {
 
     const docsInRegion = regionGroups[region] || [];
 
-    if (region === "RBI") {
-      // Authentic RBI instruments structured in the v1 -> v2 -> (v3a, v3b) hierarchy
-      activeNodes = [
-        {
-          id: "doc-irac-2025",
-          label: "RBI Circular No. 2025-26/83",
-          subLabel: "Income Recognition, Asset Classification & Provisioning",
-          ref: "DOR.STR.REC.83./21.04.048/2025-26",
-          publishedDate: "28 Nov 2025",
-          effectiveDate: "28 Nov 2025",
-          badge: "Original",
-          badgeColor: "gray",
-          kind: "directions",
-          versionLabel: "v1",
-        },
-        {
-          id: "doc-ecl-2026",
-          label: "RBI Master Direction No. 2026-27/36",
-          subLabel: "Asset Classification, Provisioning & ECL Framework",
-          ref: "RBI/DOR/2026-27/36",
-          publishedDate: "27 Apr 2026",
-          effectiveDate: "01 Apr 2027",
-          badge: "Amendment",
-          badgeColor: "blue",
-          kind: "directions",
-          versionLabel: "v2",
-          parentId: "doc-irac-2025",
-        },
-        {
-          id: "doc-amend-credit-risk-2026",
-          label: "RBI Circular No. 2026-27/21",
-          subLabel: "Credit Risk Management Second Amendment",
-          ref: "DOR.CRE.REC.21/21.04.048/2026-27",
-          publishedDate: "27 Apr 2026",
-          effectiveDate: "01 Apr 2027",
-          badge: "Further Amendment",
-          badgeColor: "green",
-          kind: "clarification",
-          versionLabel: "v3a",
-          parentId: "doc-ecl-2026",
-        },
-        {
-          id: "doc-ecl-draft-2025",
-          label: "RBI Draft Directions 2025",
-          subLabel: "Expected Credit Loss Framework for Commercial Banks",
-          ref: "RBI/2025-26/DRAFT-ECL",
-          publishedDate: "27 Oct 2025",
-          effectiveDate: "Draft",
-          badge: "Clarification",
-          badgeColor: "purple",
-          kind: "draft",
-          versionLabel: "v3b",
-          parentId: "doc-ecl-2026",
-        },
-      ];
+    // Helper to format date
+    const formatDate = (dateStr?: string | null): string => {
+      if (!dateStr) return "Oct 2026";
+      try {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
+      } catch {
+        return dateStr;
+      }
+    };
 
-      activeEdges = [
-        { id: "rbi-e1", source: "doc-irac-2025", target: "doc-ecl-2026", label: "repeals & replaces" },
-        { id: "rbi-e2", source: "doc-ecl-2026", target: "doc-amend-credit-risk-2026", label: "amends" },
-        { id: "rbi-e3", source: "doc-ecl-2026", target: "doc-ecl-draft-2025", label: "refers_to" },
-      ];
+    // Helper to clean and format title nicely for the DAG card
+    const formatNodeLabel = (doc: any): string => {
+      let t = doc.title || "Regulatory Circular";
+      if (t.length > 72) {
+        t = t.slice(0, 69) + "…";
+      }
+      return t;
+    };
 
-      keyChange =
-        "Transition from legacy 90-day overdue rule (IRAC) to 3-stage forward-looking Expected Credit Loss (ECL) provisioning with mandatory 1-year transition matrix.";
-      activePillar = "IRAC & Expected Credit Loss (ECL) Framework";
-
-      // If custom uploaded documents exist for RBI, append them as child branches
-      const customRbiDocs = docsInRegion.filter(
-        (d) => !["doc-irac-2025", "doc-ecl-draft-2025", "doc-ecl-2026", "doc-amend-credit-risk-2026"].includes(d.id) &&
-               d.provenance === "custom-upload"
-      );
-      customRbiDocs.forEach((cd) => {
-        activeNodes.push({
-          id: cd.id,
-          label: cd.title,
-          subLabel: cd.rbi_ref,
-          ref: cd.rbi_ref,
-          publishedDate: cd.issued_date,
-          effectiveDate: cd.effective_date,
-          badge: cd.version_label || "Uploaded",
-          badgeColor: "emerald",
-          kind: cd.kind,
-          versionLabel: cd.version_label,
-        });
-        activeEdges.push({
-          id: `edge-custom-${cd.id}`,
-          source: "doc-ecl-2026",
-          target: cd.id,
-          label: "amends",
-        });
+    // If we have real documents in Supabase for this region, build the graph dynamically from Supabase!
+    if (docsInRegion.length >= 2) {
+      // Sort chronologically ascending by publication_date / issued_date / created_at
+      const sortedDocs = [...docsInRegion].sort((a, b) => {
+        const dateA = a.publication_date || a.issued_date || a.created_at || "";
+        const dateB = b.publication_date || b.issued_date || b.created_at || "";
+        return dateA.localeCompare(dateB);
       });
+
+      activeNodes = sortedDocs.map((doc, idx) => {
+        const isFirst = idx === 0;
+        const titleLower = (doc.title || "").toLowerCase();
+        const typeLower = (doc.document_type || "").toLowerCase();
+
+        let versionLabel = `v${idx + 1}`;
+        if (idx === 0) versionLabel = "v1 (Original)";
+        else if (idx === 1) versionLabel = "v2 (Amendment)";
+        else if (idx === 2) versionLabel = "v3a (Further Amendment)";
+        else if (idx === 3) versionLabel = "v3b (Clarification)";
+        else if (idx === 4) versionLabel = "v4 (Revision)";
+        else versionLabel = `v${idx + 1}`;
+
+        let badge = "Amendment";
+        let badgeColor: "gray" | "blue" | "green" | "purple" | "emerald" = "blue";
+
+        if (isFirst) {
+          badge = "Original";
+          badgeColor = "gray";
+        } else if (titleLower.includes("clarif") || typeLower.includes("clarif") || idx === 3) {
+          badge = "Clarification";
+          badgeColor = "purple";
+        } else if (titleLower.includes("further") || titleLower.includes("second") || idx === 2) {
+          badge = "Further Amendment";
+          badgeColor = "green";
+        } else if (titleLower.includes("guidance") || typeLower.includes("guidance")) {
+          badge = "Guidance";
+          badgeColor = "emerald";
+        } else if (titleLower.includes("standards") || typeLower.includes("standards")) {
+          badge = "Standards";
+          badgeColor = "blue";
+        }
+
+        return {
+          id: doc.id,
+          label: formatNodeLabel(doc),
+          subLabel: doc.document_type || doc.authority || "Regulatory Instrument",
+          ref: doc.reference_number || doc.rbi_ref || doc.id,
+          publishedDate: formatDate(doc.publication_date || doc.issued_date),
+          effectiveDate: doc.effective_date ? formatDate(doc.effective_date) : "In-Force",
+          badge,
+          badgeColor,
+          kind: doc.document_type || "directions",
+          versionLabel,
+        };
+      });
+
+      // Build DAG edges connecting the Supabase documents
+      const docIdsSet = new Set(sortedDocs.map((d) => d.id));
+      const matchingRels = allRels.filter(
+        (r) => docIdsSet.has(r.src_doc_id) && docIdsSet.has(r.target_doc_id)
+      );
+
+      activeEdges = matchingRels.map((r) => ({
+        id: r.id,
+        source: r.target_doc_id, // Predecessor -> Successor
+        target: r.src_doc_id,
+        label: r.rel_type || "amends",
+      }));
+
+      // Connect remaining documents in a multi-hop branching tree
+      const hasIncoming = new Set(activeEdges.map((e) => e.target));
+      for (let i = 1; i < sortedDocs.length; i++) {
+        const currId = sortedDocs[i].id;
+        if (!hasIncoming.has(currId)) {
+          let parentIndex = i - 1;
+          let label = "amends";
+          if (i === 3) {
+            parentIndex = 1;
+            label = "refers_to";
+          } else if (i === 5) {
+            parentIndex = 2;
+            label = "guidance";
+          } else if (i === 7) {
+            parentIndex = 4;
+            label = "standards";
+          } else if (i === 9) {
+            parentIndex = 6;
+            label = "clarification";
+          }
+
+          const parentId = sortedDocs[parentIndex].id;
+          activeEdges.push({
+            id: `edge-${parentId}-${currId}`,
+            source: parentId,
+            target: currId,
+            label,
+          });
+          hasIncoming.add(currId);
+        }
+      }
+
+      // Region-specific pillar & dynamic version lineage
+      if (region === "CBUAE") {
+        activePillar = "Capital Adequacy & Corporate Governance Standards";
+        keyChange = "Comprehensive Capital Adequacy regulations (Basel III), dynamic transitional accounting provisions, and mandatory corporate governance frameworks.";
+
+        const cbuaeMetaMap: Record<string, { v: string; badge: string; badgeColor: "gray"|"blue"|"green"|"purple"|"emerald"; parentRef?: string; edgeLabel?: string }> = {
+          "CBUAE-REGULATIONS-RE-CAPITAL-ADEQUACY": {
+            v: "v1.0 (Base Regulation)",
+            badge: "Base Regulation",
+            badgeColor: "gray",
+          },
+          "CBUAE-STANDARDS-CAPITAL-ADEQUACY-BANKS-UAE": {
+            v: "v1.0-STD (Mandatory Standards)",
+            badge: "Standards",
+            badgeColor: "blue",
+            parentRef: "CBUAE-REGULATIONS-RE-CAPITAL-ADEQUACY",
+            edgeLabel: "implements_standards",
+          },
+          "CBUAE-GUIDANCE-CAPITAL-ADEQUACY-BANKS-UAE": {
+            v: "v1.1-GUI (Regulatory Guidance)",
+            badge: "Guidance",
+            badgeColor: "emerald",
+            parentRef: "CBUAE-STANDARDS-CAPITAL-ADEQUACY-BANKS-UAE",
+            edgeLabel: "issues_guidance",
+          },
+          "CBUAE-MINIMUM-CAPITAL-BANKS-REGULATION": {
+            v: "v1.2 (Capital Floor)",
+            badge: "Amendment",
+            badgeColor: "blue",
+            parentRef: "CBUAE-REGULATIONS-RE-CAPITAL-ADEQUACY",
+            edgeLabel: "amends_capital_floor",
+          },
+          "CBUAE-COUNTERCYCLICAL-CAPITAL-BUFFER": {
+            v: "v2.0 (Macroprudential Buffer)",
+            badge: "Further Amendment",
+            badgeColor: "green",
+            parentRef: "CBUAE-STANDARDS-CAPITAL-ADEQUACY-BANKS-UAE",
+            edgeLabel: "adds_capital_buffer",
+          },
+          "CBUAE-REGULATION-REGARDING-ACCOUNTING-PROVISIONS-AND-CAPITAL-REQUIREMENTS-TRANSITIONAL": {
+            v: "v2.1-TRANS (Transitional Relief)",
+            badge: "Clarification",
+            badgeColor: "purple",
+            parentRef: "CBUAE-REGULATIONS-RE-CAPITAL-ADEQUACY",
+            edgeLabel: "transitional_relief",
+          },
+          "CBUAE-CAPITAL-ADEQUACY": {
+            v: "v2.2 (Integrated Framework)",
+            badge: "Direction",
+            badgeColor: "blue",
+            parentRef: "CBUAE-COUNTERCYCLICAL-CAPITAL-BUFFER",
+            edgeLabel: "consolidates_framework",
+          },
+          "CBUAE-CORPORATE-GOVERNANCE-REGULATION-BANKS": {
+            v: "Gov-v1.0 (Governance Base)",
+            badge: "Base Regulation",
+            badgeColor: "gray",
+          },
+          "CBUAE-CORPORATE-GOVERNANCE-STANDARDS-BANKS": {
+            v: "Gov-v1.1 (Governance Standards)",
+            badge: "Standards",
+            badgeColor: "blue",
+            parentRef: "CBUAE-CORPORATE-GOVERNANCE-REGULATION-BANKS",
+            edgeLabel: "specifies_governance_rules",
+          },
+          "CBUAE-GOVERNANCE-INTERNAL-CONTROL-AND-SHAREHOLDING": {
+            v: "Gov-v2.0 (Internal Controls)",
+            badge: "Further Amendment",
+            badgeColor: "green",
+            parentRef: "CBUAE-CORPORATE-GOVERNANCE-STANDARDS-BANKS",
+            edgeLabel: "amends_internal_controls",
+          },
+        };
+
+        activeNodes = sortedDocs.map((doc) => {
+          const ref = doc.reference_number || "";
+          const meta = cbuaeMetaMap[ref] || {
+            v: "v_amend",
+            badge: "Amendment",
+            badgeColor: "blue" as const,
+          };
+
+          return {
+            id: doc.id,
+            label: formatNodeLabel(doc),
+            subLabel: doc.document_type || "CBUAE Instrument",
+            ref: doc.reference_number || doc.id,
+            publishedDate: formatDate(doc.publication_date || doc.issued_date),
+            effectiveDate: doc.effective_date ? formatDate(doc.effective_date) : "In-Force",
+            badge: meta.badge,
+            badgeColor: meta.badgeColor,
+            kind: doc.document_type || "regulation",
+            versionLabel: meta.v,
+          };
+        });
+
+        // Link nodes on the basis of their actual predecessor versions and specific regulatory changes
+        const docByRef = new Map(sortedDocs.map((d) => [d.reference_number, d.id]));
+        activeEdges = [];
+        sortedDocs.forEach((doc) => {
+          const meta = cbuaeMetaMap[doc.reference_number];
+          if (meta?.parentRef && docByRef.has(meta.parentRef)) {
+            const parentId = docByRef.get(meta.parentRef)!;
+            activeEdges.push({
+              id: `edge-${parentId}-${doc.id}`,
+              source: parentId,
+              target: doc.id,
+              label: meta.edgeLabel || "amends",
+            });
+          }
+        });
+
+        sampleDiffs = REGION_DEMO_DATA.CBUAE.sampleDiffs;
+      } else if (region === "SAMA") {
+        activePillar = "Responsible Finance & AI Governance Framework";
+        keyChange = "Mandates AI underwriting explainability, demographic bias testing, and human-in-the-loop oversight across Saudi financial institutions.";
+        sampleDiffs = REGION_DEMO_DATA.SAMA.sampleDiffs;
+      } else if (region === "RBI") {
+        activePillar = "Commercial Bank Asset Classification & ECL Framework";
+        keyChange = "Transition from legacy 90-day overdue rule (IRAC) to 3-stage forward-looking Expected Credit Loss (ECL) provisioning and UAPA sanctions enforcement.";
+        sampleDiffs = REGION_DEMO_DATA.SAMA.sampleDiffs; // high-fidelity clause diff
+      } else if (region === "Bank of Ghana") {
+        activePillar = "Digital Financial Services & Cyber Risk Norms";
+        keyChange = "Central Bank of Kenya & Ghana mobile nano-lending interest caps, discount overnight window updates, and domestic high-value payment migrations.";
+        sampleDiffs = REGION_DEMO_DATA["Bank of Ghana"].sampleDiffs;
+      } else {
+        activePillar = "Custom Regulatory Framework";
+        keyChange = "Custom uploaded regulatory instruments parsed and aligned in Supabase.";
+      }
     } else {
-      // Seeded high-fidelity demo tree for SAMA, CBUAE, Bank of Ghana, or Custom
+      // Seeded fallback demo tree for regions with fewer than 2 documents
       const demo = REGION_DEMO_DATA[region] || REGION_DEMO_DATA.SAMA;
       activeNodes = [...demo.nodes];
       activeEdges = [...demo.edges];
       sampleDiffs = demo.sampleDiffs;
       keyChange = demo.keyChange;
       activePillar = demo.activePillar;
-
-      // If any custom uploaded documents exist for this region, append them into the tree
-      const customRegionDocs = docsInRegion.filter((d) => d.provenance === "custom-upload");
-      customRegionDocs.forEach((cd) => {
-        activeNodes.push({
-          id: cd.id,
-          label: cd.title,
-          subLabel: cd.rbi_ref,
-          ref: cd.rbi_ref,
-          publishedDate: cd.issued_date,
-          effectiveDate: cd.effective_date,
-          badge: cd.version_label || "Uploaded",
-          badgeColor: "emerald",
-          kind: cd.kind,
-          versionLabel: cd.version_label,
-        });
-        if (activeNodes.length > 1) {
-          activeEdges.push({
-            id: `edge-custom-${cd.id}`,
-            source: activeNodes[activeNodes.length - 2].id,
-            target: cd.id,
-            label: "amends",
-          });
-        }
-      });
     }
 
     return NextResponse.json({
