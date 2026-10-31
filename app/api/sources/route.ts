@@ -375,6 +375,19 @@ export async function GET(request: Request) {
 
     // Helper to determine region of a document
     const getDocRegion = (doc: any): string => {
+      // Retailer and institution internal policies are evaluated in the Admin Pipeline DAG
+      // and do NOT belong to official public central bank regulatory lineage trees
+      if (
+        (doc.id && String(doc.id).startsWith("retail-")) ||
+        doc.document_type === "Retailer Policy" ||
+        doc.document_type === "retailer_policy" ||
+        doc.authority === "Retailer" ||
+        doc.provenance === "custom-upload" ||
+        doc.provenance === "retailer-document"
+      ) {
+        return "Custom";
+      }
+
       if (doc.authority) {
         const auth = String(doc.authority).toUpperCase();
         if (auth === "SAMA") return "SAMA";
@@ -409,8 +422,7 @@ export async function GET(request: Request) {
       if (text.includes("CBUAE") || text.includes("EMIRATES") || text.includes("UAE")) return "CBUAE";
       if (text.includes("GHANA") || text.includes("BOG") || text.includes("KENYA") || text.includes("CBK")) return "Bank of Ghana";
       if (text.includes("RBI") || text.includes("DOR") || text.includes("DBR") || text.includes("RESERVE BANK")) return "RBI";
-      if (doc.provenance === "custom-upload") return "Custom";
-      return "RBI";
+      return "Custom";
     };
 
     // Group documents by region
