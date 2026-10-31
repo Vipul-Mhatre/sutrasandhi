@@ -41,14 +41,21 @@ export async function GET() {
   const errorMap = new Map((runStages || []).map((s: any) => [s.id || `step-${s.stepNumber}`, s.error]));
   const warningMap = new Map((runStages || []).map((s: any) => [s.id || `step-${s.stepNumber}`, s.warning]));
 
-  const step3Alert = alerts.find((a) => a.step_number === 3 && a.status === "open");
-  const step4bAlert = alerts.find((a) => a.step_number === 4 && a.status === "open");
-  const step7Alert = alerts.find((a) => a.step_number === 7 && a.status === "open");
+  const activeRunId = runRes?.data?.id;
 
-  // A stage is in error or warning state ONLY while an unresolved open alert exists for it
-  const hasStep3Error = !!step3Alert;
-  const hasStep4bWarning = !!step4bAlert;
-  const hasStep7Warning = !!step7Alert;
+  // Scope alerts specifically to the active pipeline run to prevent cross-run pollution
+  const activeAlerts = activeRunId
+    ? alerts.filter((a) => a.run_id === activeRunId)
+    : alerts.filter((a) => a.status === "open");
+
+  const step3Alert = activeAlerts.find((a) => a.step_number === 3 && a.status === "open");
+  const step4bAlert = activeAlerts.find((a) => a.step_number === 4 && a.status === "open");
+  const step7Alert = activeAlerts.find((a) => a.step_number === 7 && a.status === "open");
+
+  // Determine active stage statuses based on the active run
+  const hasStep3Error = (statusMap.get("step-3") === "error") || (!!step3Alert && step3Alert.status === "open");
+  const hasStep4bWarning = (statusMap.get("step-4b") === "warning") || (!!step4bAlert && step4bAlert.status === "open");
+  const hasStep7Warning = (statusMap.get("step-7b") === "warning") || (!!step7Alert && step7Alert.status === "open");
 
   // Color-coded 8-step pipeline DAG stages matching PipelineGraph
   const stages = [
@@ -170,18 +177,26 @@ export async function GET() {
     },
   ];
 
-  const openAlertsCount = alerts.filter((a) => a.status === "open").length;
-  const criticalCount = alerts.filter(
+  // Active run alerts first, then other open governance alerts
+  const displayAlerts = activeRunId
+    ? [
+        ...alerts.filter((a) => a.run_id === activeRunId),
+        ...alerts.filter((a) => a.run_id !== activeRunId && a.status === "open" && a.step_number !== 2),
+      ]
+    : alerts.filter((a) => a.step_number !== 2);
+
+  const openAlertsCount = displayAlerts.filter((a) => a.status === "open").length;
+  const criticalCount = displayAlerts.filter(
     (a) => a.status === "open" && a.severity === "high_hitl" && [3, 4, 7].includes(a.step_number)
   ).length;
 
   return NextResponse.json({
-    runId: "run_active",
+    runId: activeRunId || "run_active",
     status: criticalCount > 0 ? "action_required" : "operational",
     openAlertsCount,
     criticalCount,
     stages,
-    alerts,
+    alerts: displayAlerts,
     snapshots,
   });
 }
